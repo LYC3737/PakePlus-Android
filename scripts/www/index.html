@@ -1,0 +1,2885 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>单词口袋 · 背单词</title>
+<style>
+  :root{
+    --primary:#f285b8;
+    --primary-dark:#e46ba3;
+    --ice:#8ed2ee;
+    --ice-deep:#67bfe2;
+    --lilac:#b7a6e8;
+    --bg:#f8f4ff;
+    --card:#ffffff;
+    --text:#4a4160;
+    --text-sub:#8d86a5;
+    --line:#efe6f7;
+    --green:#6fc7b4;
+    --red:#ee7f92;
+    --amber:#e9b45c;
+    --radius:22px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(900px 520px at 8% -8%, #ffe3f2 0%, rgba(255,227,242,0) 62%),
+      radial-gradient(760px 480px at 96% 4%, #d8f0ff 0%, rgba(216,240,255,0) 60%),
+      radial-gradient(820px 620px at 82% 96%, #e9e2ff 0%, rgba(233,226,255,0) 65%),
+      linear-gradient(160deg,#fbf6ff 0%,#f2f7ff 55%,#f6f2ff 100%);
+    background-attachment:fixed;
+    color:var(--text);min-height:100vh;
+    padding-bottom:96px;
+  }
+  /* ===== 顶部导航 ===== */
+  nav{
+    position:sticky;top:0;z-index:20;
+    background:rgba(255,255,255,.72);backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(255,190,220,.5);
+  }
+  nav .inner{
+    max-width:640px;margin:0 auto;padding:14px 20px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  nav .logo{font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px;
+    background:linear-gradient(90deg,#f285b8,#8ed2ee);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  nav .logo .dot{width:11px;height:11px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff 0%,#ffd3ea 45%,#f285b8 100%);
+    box-shadow:0 0 0 3px rgba(255,210,235,.55);flex:0 0 auto;}
+  nav .logo .logo-text{display:flex;flex-direction:column;line-height:1.1;font-size:16px;letter-spacing:1px;}
+  nav .logo .logo-text span{display:block;}
+  nav .tabs{display:flex;gap:4px;flex-wrap:nowrap;}
+  nav .tabs button{
+    border:none;background:rgba(255,255,255,.7);font-size:14px;color:var(--text-sub);
+    padding:6px 8px;border-radius:20px;cursor:pointer;transition:.2s;font-size:12.5px;white-space:nowrap;
+  }
+  nav .tabs .theme-btn{padding:6px 8px;font-size:13px;line-height:1;}
+  nav .tabs button.active{
+    background:linear-gradient(135deg,#ffb2d8,#8ed2ee);color:#fff;font-weight:600;
+    box-shadow:0 6px 16px rgba(242,133,184,.32);
+  }
+
+  .wrap{max-width:640px;margin:0 auto;padding:20px;}
+
+  /* ===== 视图通用 ===== */
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* ===== 学习卡片 ===== */
+  .progress-bar{
+    height:10px;background:rgba(255,255,255,.85);border-radius:99px;overflow:hidden;
+    margin-bottom:18px;box-shadow:inset 0 1px 3px rgba(183,166,232,.22);
+  }
+  .progress-bar i{
+    display:block;height:100%;background:linear-gradient(90deg,#ffc0dd,#f285b8 38%,#9ed8f0 78%,#b7a6e8);
+    border-radius:99px;transition:width .35s ease;
+    box-shadow:0 0 10px rgba(242,133,184,.45);
+  }
+  .progress-text{font-size:13px;color:var(--text-sub);margin-bottom:14px;display:flex;justify-content:space-between;}
+
+  .card-stage{perspective:1200px;margin-bottom:24px;position:relative;}
+  .card-stage::before,.card-stage::after{
+    content:"✦";position:absolute;color:#ffc6e2;font-size:18px;pointer-events:none;
+    text-shadow:0 0 12px rgba(255,198,226,.9);
+  }
+  .card-stage::before{left:-6px;top:-10px;}
+  .card-stage::after{right:-4px;bottom:6px;color:#9ed8f0;text-shadow:0 0 12px rgba(158,216,240,.9);}
+  .card{
+    position:relative;width:100%;min-height:340px;
+    background:
+      radial-gradient(420px 300px at 90% 0%, #fff4fb 0%, rgba(255,244,251,0) 70%),
+      radial-gradient(360px 260px at 0% 100%, #f1fbff 0%, rgba(241,251,255,0) 70%),
+      #ffffff;
+    border-radius:var(--radius);
+    border:2px solid rgba(255,208,232,.9);
+    box-shadow:0 14px 36px rgba(196,160,225,.22),0 0 0 6px rgba(255,255,255,.55);
+    cursor:pointer;transform-style:preserve-3d;transition:transform .5s;
+    display:flex;align-items:center;justify-content:center;
+    padding:30px 24px;
+  }
+  .card.flipped{transform:rotateY(180deg);}
+  .face{
+    position:absolute;inset:0;backface-visibility:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:30px 24px;text-align:center;border-radius:var(--radius);
+  }
+  .face.back{transform:rotateY(180deg);overflow-y:auto;}
+  .face.front::before{
+    content:"✦  ✧  ✦";position:absolute;top:22px;right:22px;font-size:13px;letter-spacing:6px;
+    color:#ffc6e2;text-shadow:0 0 10px rgba(255,198,226,.8);
+  }
+  .face.front::after{
+    content:"";position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+    width:74px;height:3px;border-radius:99px;
+    background:linear-gradient(90deg,transparent,#ffd0e8,#bfe6f7,transparent);
+  }
+  .back-cover{position:absolute;inset:0;z-index:2;display:none;border-radius:var(--radius);overflow:hidden;}
+  .back-cover.show{display:block;}
+  .back-cover img{width:100%;height:100%;object-fit:cover;display:block;}
+  .word-en{
+    font-size:34px;font-weight:800;letter-spacing:.5px;
+    background:linear-gradient(120deg,#e8629e,#8ed2ee 70%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .phonetic{font-size:15px;color:#a598c3;margin-top:10px;}
+  .hint{margin-top:22px;font-size:13px;color:#b3a9cb;}
+  .hint::before{content:"✦ ";color:#ffc6e2;}
+  .badge{
+    position:absolute;top:16px;left:16px;font-size:12px;
+    background:linear-gradient(135deg,#ffeaf5,#e8f7ff);color:#d9669f;
+    padding:4px 10px;border-radius:12px;border:1px solid rgba(255,200,228,.8);
+  }
+  .badge.unknown{background:linear-gradient(135deg,#ffeef1,#ffe3f0);color:var(--red);border-color:rgba(238,127,146,.35);}
+  .badge.mastered{background:linear-gradient(135deg,#eafaf6,#eef9ff);color:#4aa891;border-color:rgba(111,199,180,.35);}
+  .meaning{font-size:22px;font-weight:700;line-height:1.65;color:#544a6d;}
+  .example{margin-top:18px;font-size:14px;color:var(--text-sub);line-height:1.7;max-width:100%;}
+  .example em{font-style:normal;color:var(--primary);font-weight:600;}
+
+  /* ===== 操作按钮 ===== */
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .actions button{
+    border:none;border-radius:18px;padding:16px;font-size:16px;font-weight:700;
+    cursor:pointer;transition:transform .12s, box-shadow .2s;letter-spacing:.5px;
+  }
+  .actions button:active{transform:scale(.97);}
+  .btn-unknown{
+    background:linear-gradient(135deg,#dff2fd,#c9e9fa);color:#3e93b6;
+    box-shadow:0 8px 18px rgba(142,210,238,.35),inset 0 1px 0 #fff;
+  }
+  .btn-known{
+    background:linear-gradient(135deg,#ffd3ea,#ffb9dc);color:#b94a80;
+    box-shadow:0 8px 18px rgba(242,133,184,.35),inset 0 1px 0 #fff;
+  }
+  .nav-row{display:flex;justify-content:space-between;margin-top:14px;gap:14px;}
+  .nav-row button{
+    flex:1;border:1.5px solid rgba(255,210,235,.9);background:rgba(255,255,255,.85);
+    border-radius:16px;padding:12px;font-size:14px;color:#9b90b8;cursor:pointer;
+  }
+
+
+  .type-box{margin-bottom:12px;}
+  .type-label{font-size:12px;color:var(--text-sub);margin-bottom:6px;}
+  .type-box .seg{display:flex;gap:8px;}
+  .type-box .seg button{flex:1;padding:8px 0;border-radius:10px;border:1.5px solid rgba(255,214,236,.9);background:rgba(255,255,255,.9);color:#7d6b9c;font-size:13px;cursor:pointer;}
+  .type-box .seg button.on{background:linear-gradient(135deg,#fbd3ea,#cfe0ff);color:#5b4a86;font-weight:700;}
+  body.night .type-box .seg button{background:rgba(255,255,255,.06);border-color:rgba(150,168,220,.35);color:#a9a4c4;}
+  body.night .type-box .seg button.on{background:linear-gradient(135deg,rgba(190,120,150,.5),rgba(90,120,200,.45));color:#f0edfa;}
+  /* ===== 战绩卡片 ===== */
+  .battle{
+    background:rgba(255,255,255,.92);border-radius:var(--radius);padding:14px 14px 10px;
+    box-shadow:0 8px 22px rgba(196,160,225,.16);border:1.5px solid rgba(255,214,236,.75);
+    margin-bottom:14px;
+  }
+  .battle-head{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#6b5a95;font-size:14px;margin-bottom:10px;}
+  .battle-badge{font-size:11px;font-weight:500;color:#a99bc4;background:rgba(255,255,255,.7);padding:2px 8px;border-radius:999px;}
+  .battle-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;}
+  .battle-grid .cell{display:flex;justify-content:space-between;align-items:baseline;background:rgba(255,255,255,.6);border-radius:10px;padding:7px 10px;}
+  .battle-grid .cell .k{font-size:12px;color:#8c7fa8;}
+  .battle-grid .cell b{font-size:15px;color:#544a6d;}
+  .battle-grid .cell.wide{grid-column:1 / -1;}
+  .list-total{font-size:12px;color:var(--text-sub);margin:-8px 0 12px 4px;}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px;}
+  .stat{
+    background:rgba(255,255,255,.92);border-radius:var(--radius);padding:18px 12px;text-align:center;
+    box-shadow:0 8px 22px rgba(196,160,225,.16);border:1.5px solid rgba(255,214,236,.75);
+  }
+  .stat .num{font-size:26px;font-weight:800;}
+  .stat .label{font-size:12px;color:var(--text-sub);margin-top:6px;}
+  .stat.green .num{color:#4aa891;}
+  .stat.red .num{color:var(--red);}
+  .stat.primary .num{color:var(--primary);}
+
+  .section-title{font-size:16px;font-weight:700;margin:20px 0 12px;color:#655a80;display:flex;align-items:center;gap:8px;}
+  .section-title::before{content:"";width:8px;height:8px;border-radius:2px;transform:rotate(45deg);
+    background:linear-gradient(135deg,#ffb2d8,#8ed2ee);}
+
+  /* ===== 词表列表 ===== */
+  .list{
+    background:rgba(255,255,255,.94);border-radius:var(--radius);overflow:hidden;
+    box-shadow:0 8px 22px rgba(196,160,225,.14);border:1.5px solid rgba(255,214,236,.7);
+  }
+  .list-item{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:15px 18px;border-bottom:1px solid var(--line);
+  }
+  .list-item:last-child{border-bottom:none;}
+  .list-item .info{min-width:0;}
+  .list-item .en{cursor:pointer;font-weight:700;font-size:16px;color:#544a6d;}
+  .list-item .zh{font-size:13px;color:var(--text-sub);margin-top:3px;}
+  .tag{font-size:11px;padding:3px 9px;border-radius:10px;white-space:nowrap;}
+  .tag.t-mastered{background:#eafaf6;color:#4aa891;}
+  .tag.t-unknown{background:#fff0f3;color:var(--red);}
+  .tag.t-new{background:linear-gradient(135deg,#f4eeff,#eef8ff);color:#8d86a5;}
+
+  /* ===== 导入区 ===== */
+  .import-box{
+    background:rgba(255,255,255,.94);border-radius:var(--radius);padding:18px;margin-top:16px;
+    box-shadow:0 8px 22px rgba(196,160,225,.14);border:1.5px solid rgba(200,232,250,.8);
+  }
+  .import-box textarea{
+    width:100%;min-height:110px;border:1.5px dashed rgba(255,200,228,.9);border-radius:14px;
+    padding:12px;font-size:14px;font-family:inherit;resize:vertical;color:var(--text);
+    background:rgba(255,252,254,.9);
+  }
+  .import-box textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(255,210,235,.35);}
+  .import-tip{font-size:12px;color:var(--text-sub);margin:10px 0;line-height:1.6;}
+  .import-box .row{display:flex;gap:10px;}
+  .import-box .row button{
+    flex:1;border:none;border-radius:14px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;
+  }
+  .btn-primary{
+    background:linear-gradient(135deg,#ffb2d8,#8ed2ee);color:#fff;
+    box-shadow:0 8px 18px rgba(242,133,184,.3);
+  }
+  .btn-ghost{background:#f4f1fa;color:#9b90b8;}
+
+  .empty{text-align:center;padding:50px 20px;color:var(--text-sub);font-size:14px;}
+  .empty .big{font-size:40px;margin-bottom:12px;}
+
+  /* ===== 结算 ===== */
+  .finish{text-align:center;padding:30px 10px;}
+  .finish .big-emoji{font-size:56px;margin-bottom:16px;}
+  .finish h2{font-size:22px;margin-bottom:10px;color:#655a80;}
+  .finish p{color:var(--text-sub);font-size:14px;line-height:1.8;}
+  .finish .btn-primary{margin-top:22px;padding:14px 34px;border-radius:16px;border:none;font-size:15px;cursor:pointer;}
+
+  /* ===== 练练看（连线） ===== */
+  .match-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:13px;color:var(--text-sub);}
+  .round-box{margin-bottom:12px;}
+  .round-top{display:flex;justify-content:space-between;font-size:12.5px;color:#a598c3;margin-bottom:7px;}
+  .round-top b{color:#c05e93;}
+  .round-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.9);overflow:hidden;
+    box-shadow:inset 0 1px 3px rgba(183,166,232,.2);}
+  .round-bar i{display:block;height:100%;border-radius:99px;
+    background:linear-gradient(90deg,#ffc0dd,#f285b8 40%,#9ed8f0 78%,#b7a6e8);
+    transition:width .35s ease;box-shadow:0 0 8px rgba(242,133,184,.4);}
+  .mini-btn{
+    border:1.5px solid rgba(255,200,228,.9);background:rgba(255,255,255,.9);
+    border-radius:14px;padding:6px 12px;font-size:12.5px;color:#c05e93;cursor:pointer;font-weight:600;
+  }
+  .timer-chip{
+    background:linear-gradient(135deg,#eef7ff,#fdeff8);color:#7b86b5;font-weight:700;
+    padding:5px 10px;border-radius:14px;border:1.5px solid rgba(180,205,235,.85);
+    font-variant-numeric:tabular-nums;letter-spacing:.3px;
+  }
+  .match-head .streak{
+    background:linear-gradient(135deg,#ffe6f3,#e6f7ff);color:#c05e93;font-weight:700;
+    padding:5px 12px;border-radius:14px;border:1.5px solid rgba(255,200,228,.85);
+  }
+  .match-head .head-right{display:flex;gap:8px;align-items:center;}
+  .match-board{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .match-col{display:flex;flex-direction:column;gap:12px;}
+  .m-item{
+    border:none;border-radius:16px;padding:0 12px;min-height:62px;
+    background:rgba(255,255,255,.95);border:1.5px solid rgba(255,214,236,.85);
+    box-shadow:0 6px 16px rgba(196,160,225,.14);cursor:pointer;
+    font-family:inherit;font-size:15px;color:#544a6d;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    transition:transform .12s,box-shadow .2s,border-color .2s;
+    word-break:break-word;line-height:1.35;
+  }
+  .m-item.word{font-weight:700;font-size:17px;letter-spacing:.4px;}
+  .m-item.zh{font-size:13.5px;color:#7b7295;}
+  .m-item.en{font-weight:700;font-size:17px;color:#5b4f7d;}
+  .m-item.zh .zh-txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .m-item.selected{
+    border-color:#f285b8;background:linear-gradient(135deg,#fff0f8,#ffe7f4);
+    box-shadow:0 8px 20px rgba(242,133,184,.35);transform:translateY(-2px);
+  }
+  .m-item.matched{
+    border-color:rgba(111,199,180,.75);
+    background:linear-gradient(135deg,#eafaf6,#f1fbff);color:#4aa891;
+    box-shadow:0 0 0 4px rgba(111,199,180,.14);cursor:default;
+  }
+  .m-item.matched.zh{color:#4aa891;}
+  .m-item.wrong{animation:shake .38s;border-color:#ee7f92;background:#fff1f3;}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-6px)}
+    40%{transform:translateX(6px)}
+    60%{transform:translateX(-4px)}
+    80%{transform:translateX(4px)}
+  }
+  .effect{
+    position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);
+    font-size:40px;font-weight:900;letter-spacing:1px;pointer-events:none;z-index:99;
+    background:linear-gradient(120deg,#ff9ed0,#8ed2ee);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 6px 24px rgba(255,190,225,.6);
+    opacity:0;animation:pop .9s ease-out forwards;
+  }
+  @keyframes pop{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(-6deg)}
+    25%{opacity:1;transform:translate(-50%,-50%) scale(1.14) rotate(2deg)}
+    60%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}
+    100%{opacity:0;transform:translate(-50%,-62%) scale(1.02)}
+  }
+  .match-tip{margin-top:16px;font-size:12.5px;color:#a598c3;text-align:center;line-height:1.7;}
+  /* ===== 认认看 ===== */
+  .choice-word.q-zh{font-size:16.5px;line-height:1.6;}
+  .choice-word.q-zh .spk{font-size:12px;}
+  .choice-word{
+    margin-bottom:14px;padding:30px 18px;border-radius:22px;text-align:center;
+    background:
+      radial-gradient(420px 300px at 90% 0%, #fff4fb 0%, rgba(255,244,251,0) 70%),
+      radial-gradient(360px 260px at 0% 100%, #f1fbff 0%, rgba(241,251,255,0) 70%),
+      #ffffff;
+    border:2px solid rgba(255,208,232,.9);
+    box-shadow:0 14px 36px rgba(196,160,225,.22);
+    font-size:34px;font-weight:800;letter-spacing:.5px;cursor:pointer;
+    background-clip:padding-box;
+  }
+  .choice-word span{
+    background:linear-gradient(120deg,#e8629e,#8ed2ee 70%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .choice-word .spk{display:block;margin-top:10px;font-size:12px;color:#b3a9cb;font-weight:400;-webkit-text-fill-color:#b3a9cb;}
+  .choice-opts{display:flex;flex-direction:column;gap:12px;}
+  .choice-opts .m-item{width:100%;min-height:58px;font-size:14px;}
+  .choice-opts .opt-ph{height:58px;visibility:hidden;}
+  .choice-opts .m-item.slot-hidden{visibility:hidden;pointer-events:none;}
+  .choice-opts .m-item.gone-slot{
+    border:1.5px dashed rgba(255,214,236,.7);background:rgba(255,255,255,.35);
+    box-shadow:none;pointer-events:none;opacity:.75;min-height:58px;
+    color:#e2d3ea;font-size:17px;
+  }
+  .choice-opts .m-item.correct{
+    border-color:rgba(111,199,180,.75);background:linear-gradient(135deg,#eafaf6,#f1fbff);color:#4aa891;
+  }
+  .ver{text-align:center;font-size:11px;color:#c3b7d6;margin-top:18px;}
+  body.night .ver{color:#7d7a95;}
+  .clear-bank{
+    margin-top:14px;border:1.5px solid rgba(255,200,228,.9);background:rgba(255,255,255,.9);
+    border-radius:14px;padding:10px 18px;font-size:13px;color:#9b90b8;cursor:pointer;
+  }
+
+  /* ===== 模式选择 / 规则 ===== */
+  .mode-card{
+    display:block;width:100%;text-align:left;margin-bottom:12px;padding:18px 20px;
+    border-radius:20px;border:1.5px solid rgba(255,214,236,.85);
+    background:rgba(255,255,255,.94);cursor:pointer;font-family:inherit;
+    box-shadow:0 8px 22px rgba(196,160,225,.14);
+  }
+  .mode-card:active{transform:scale(.985);}
+  .mode-title{
+    display:block;font-size:18px;font-weight:800;
+    background:linear-gradient(90deg,#e8629e,#8ed2ee);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .mode-desc{display:block;margin-top:6px;font-size:13px;color:#8d86a5;}
+  .rules-box{
+    background:rgba(255,255,255,.94);border-radius:22px;padding:20px;
+    border:1.5px solid rgba(255,214,236,.85);box-shadow:0 8px 22px rgba(196,160,225,.14);
+  }
+  .rules-box h3{font-size:17px;color:#655a80;margin-bottom:12px;}
+  .rules-body{font-size:13.5px;line-height:2;color:#7b7295;}
+  .rules-body b{color:#c05e93;}
+  .rules-actions{display:flex;gap:10px;margin-top:16px;align-items:center;justify-content:flex-end;}
+  .rules-actions .btn-primary{padding:11px 18px;border-radius:14px;border:none;font-size:14px;font-weight:700;cursor:pointer;}
+
+  /* ===== 词表设置 ===== */
+  .list-settings{
+    background:rgba(255,255,255,.94);border-radius:18px;padding:14px 16px;margin-bottom:14px;
+    border:1.5px solid rgba(255,214,236,.8);box-shadow:0 8px 22px rgba(196,160,225,.14);
+  }
+  .setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .setting-row + .setting-row{margin-top:12px;}
+  .setting-label{font-size:13px;color:#8d86a5;flex:0 0 auto;}
+  .seg{display:inline-flex;background:rgba(255,255,255,.9);border-radius:12px;padding:3px;gap:2px;
+    border:1px solid rgba(255,214,236,.8);}
+  .seg button{
+    border:none;background:transparent;padding:6px 10px;border-radius:10px;
+    font-size:12.5px;color:#9b90b8;cursor:pointer;font-family:inherit;
+  }
+  .seg button.active{background:linear-gradient(135deg,#ffb2d8,#8ed2ee);color:#fff;font-weight:700;}
+
+  .list-item{display:grid;grid-template-columns:1fr 1px 1fr;gap:10px;align-items:center;}
+  .list-item .divider{background:var(--line);width:1px;height:22px;}
+  .list-item .info{min-width:0;}
+  .list-item .zh{margin:0;text-align:left;}
+  .masked{
+    display:inline-block;padding:2px 10px;border-radius:8px;letter-spacing:2px;
+    background:linear-gradient(90deg,#e9e2f2,#f6f1fd);color:transparent;
+    user-select:none;cursor:pointer;
+  }
+  .masked::after{content:"•••";color:#b7a6e8;letter-spacing:2px;}
+
+  /* ===== 夜间模式 · 长夜月 ===== */
+  body.night .battle{background:rgba(32,27,46,.88);border-color:rgba(150,168,220,.35);box-shadow:0 8px 22px rgba(0,0,0,.35);}
+  body.night .battle-head{color:#dcd8ec;}
+  body.night .battle-badge{background:rgba(255,255,255,.08);color:#9c97b8;}
+  body.night .battle-grid .cell{background:rgba(255,255,255,.05);}
+  body.night .battle-grid .cell .k{color:#8f8da8;}
+  body.night .battle-grid .cell b{color:#e9e7f5;}
+  body.night .list-total{color:#8f8da8;}
+
+  body.night{
+    background:
+      radial-gradient(820px 520px at 12% -10%, #1a1430 0%, rgba(26,20,48,0) 65%),
+      radial-gradient(760px 520px at 96% 0%, #101a33 0%, rgba(16,26,51,0) 62%),
+      radial-gradient(700px 600px at 78% 100%, #23101f 0%, rgba(35,16,31,0) 66%),
+      linear-gradient(165deg,#08070d 0%,#0c0b16 45%,#0a0912 100%);
+    color:#d9d7e6;
+  }
+  body.night nav{
+    background:rgba(9,8,14,.78);border-bottom:1px solid rgba(120,140,200,.22);
+  }
+  body.night nav .logo{
+    background:linear-gradient(90deg,#e6dfef,#8fa9dd);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  body.night nav .logo .dot{
+    background:radial-gradient(circle at 35% 30%,#fff 0%,#c9d6f2 40%,#5f739e 100%);
+    box-shadow:0 0 0 3px rgba(120,140,200,.22),0 0 10px rgba(143,169,221,.5);
+  }
+  body.night nav .tabs button{background:rgba(255,255,255,.06);color:#9b99b4;}
+  body.night nav .tabs button.active{
+    background:linear-gradient(135deg,#8e2a3c,#5d4b86 55%,#3f5a92);color:#f4eef6;
+    box-shadow:0 6px 18px rgba(142,42,60,.35);
+  }
+  body.night .progress-bar{background:#17161f;box-shadow:inset 0 1px 3px rgba(0,0,0,.6);}
+  body.night .progress-bar i{
+    background:linear-gradient(90deg,#8e2a3c,#b0455c 35%,#6a72a8 72%,#8fa9dd);
+    box-shadow:0 0 10px rgba(176,69,92,.45);
+  }
+  body.night .progress-text{color:#8f8da8;}
+  body.night .card-stage::before{color:#b0455c;text-shadow:0 0 12px rgba(176,69,92,.7);}
+  body.night .card-stage::after{color:#8fa9dd;text-shadow:0 0 12px rgba(143,169,221,.7);}
+  body.night .card{
+    background:
+      radial-gradient(420px 300px at 90% 0%, #1c1526 0%, rgba(28,21,38,0) 70%),
+      radial-gradient(360px 260px at 0% 100%, #111a2b 0%, rgba(17,26,43,0) 70%),
+      #121119;
+    border:2px solid rgba(140,155,200,.35);
+    box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 0 6px rgba(255,255,255,.04);
+  }
+  body.night .face.front::before{color:#8f6a7d;text-shadow:0 0 10px rgba(143,106,125,.6);}
+  body.night .face.front::after{background:linear-gradient(90deg,transparent,#8e2a3c,#5d6fa5,transparent);}
+  body.night .word-en{background:linear-gradient(120deg,#efd8e4,#8fa9dd 75%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  body.night .phonetic{color:#9a97b4;}
+  body.night .hint{color:#8a88a4;}
+  body.night .hint::before{color:#8f6a7d;}
+  body.night .badge{
+    background:linear-gradient(135deg,#2a1a26,#182236);color:#e3b9cb;border-color:rgba(140,155,200,.35);
+  }
+  body.night .badge.unknown{background:linear-gradient(135deg,#2c141b,#28161f);color:#e0657a;border-color:rgba(224,101,122,.35);}
+  body.night .badge.mastered{background:linear-gradient(135deg,#12241f,#16232c);color:#7fc9b8;border-color:rgba(127,201,184,.3);}
+  body.night .meaning{color:#e6e3f0;}
+  body.night .example{color:#9a97b4;}
+  body.night .example em{color:#e0657a;}
+  body.night .btn-unknown{
+    background:linear-gradient(135deg,#1a2436,#22314a);color:#a8c2e6;
+    box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  body.night .btn-known{
+    background:linear-gradient(135deg,#7d2534,#a13b4f);color:#ffe9ef;
+    box-shadow:0 8px 18px rgba(125,37,52,.45),inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  body.night .nav-row button{
+    border-color:rgba(120,140,200,.3);background:rgba(255,255,255,.05);color:#9b99b4;
+  }
+  body.night .mode-card, body.night .rules-box, body.night .list-settings{
+    background:rgba(255,255,255,.05);border-color:rgba(120,140,200,.24);
+    box-shadow:0 8px 22px rgba(0,0,0,.4);
+  }
+  body.night .mode-desc, body.night .setting-label, body.night .rules-body{color:#8f8da8;}
+  body.night .mode-title{background:linear-gradient(90deg,#efd8e4,#8fa9dd);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  body.night .rules-box h3{color:#d3cfdf;}
+  body.night .rules-body b{color:#e0a8c0;}
+  body.night .seg{background:rgba(255,255,255,.06);border-color:rgba(120,140,200,.28);}
+  body.night .seg button{color:#9b99b4;}
+  body.night .seg button.active{background:linear-gradient(135deg,#8e2a3c,#5d4b86);color:#f2ecf5;}
+  body.night .list-item .divider{background:rgba(150,168,220,.45);}
+  body.night .masked{background:linear-gradient(90deg,#221d33,#2c2438);color:transparent;}
+  body.night .masked::after{color:#8f8ab0;}
+  body.night .stat{
+    background:rgba(255,255,255,.05);border-color:rgba(120,140,200,.25);
+    box-shadow:0 8px 22px rgba(0,0,0,.4);
+  }
+  body.night .stat .label{color:#8f8da8;}
+  body.night .stat.green .num{color:#7fc9b8;}
+  body.night .stat.red .num{color:#e0657a;}
+  body.night .stat.primary .num{color:#e0a8c0;}
+  body.night .section-title{color:#cfcadb;}
+  body.night .section-title::before{background:linear-gradient(135deg,#8e2a3c,#8fa9dd);}
+  body.night .list{
+    background:rgba(255,255,255,.05);border-color:rgba(120,140,200,.22);
+    box-shadow:0 8px 22px rgba(0,0,0,.4);
+  }
+  body.night .list-item{border-bottom-color:rgba(120,140,200,.14);}
+  body.night .list-item .en{color:#e2dfec;}
+  body.night .list-item .zh{color:#9693ad;}
+  body.night .tag.t-mastered{background:#12241f;color:#7fc9b8;}
+  body.night .tag.t-unknown{background:#2c141b;color:#e0657a;}
+  body.night .tag.t-new{background:#1a1830;color:#a09ec0;}
+  body.night .import-box{
+    background:rgba(255,255,255,.05);border-color:rgba(120,140,200,.28);
+    box-shadow:0 8px 22px rgba(0,0,0,.4);
+  }
+  body.night .import-box textarea{
+    background:rgba(0,0,0,.35);border-color:rgba(140,155,200,.35);color:#dedbe9;
+  }
+  body.night .import-box textarea:focus{border-color:#8e2a3c;box-shadow:0 0 0 3px rgba(142,42,60,.25);}
+  body.night .import-tip{color:#8f8da8;}
+  body.night .btn-ghost{background:rgba(255,255,255,.07);color:#9b99b4;}
+  body.night .empty{color:#8f8da8;}
+  body.night .finish h2{color:#e2dfec;}
+  body.night .finish p{color:#9a97b4;}
+  body.night .round-top{color:#8f8da8;}
+  body.night .round-top b{color:#e0a8c0;}
+  body.night .round-bar{background:#17161f;box-shadow:inset 0 1px 3px rgba(0,0,0,.6);}
+  body.night .round-bar i{
+    background:linear-gradient(90deg,#8e2a3c,#b0455c 38%,#6a72a8 70%,#8fa9dd);
+    box-shadow:0 0 8px rgba(176,69,92,.4);
+  }
+  body.night .mini-btn{border-color:rgba(120,140,200,.35);background:rgba(255,255,255,.07);color:#d7b9c7;}
+  body.night .timer-chip{
+    background:linear-gradient(135deg,#182032,#2a1720);color:#b6c3e0;
+    border-color:rgba(140,160,215,.45);
+  }
+  body.night .match-head .streak{
+    background:linear-gradient(135deg,#2a1620,#16202f);color:#e3b9cb;
+    border-color:rgba(176,69,92,.4);
+  }
+  body.night .m-item{
+    background:rgba(255,255,255,.06);border-color:rgba(120,140,200,.25);
+    color:#dedbe9;box-shadow:0 6px 16px rgba(0,0,0,.4);
+  }
+  body.night .m-item.zh{color:#9b98b2;}
+  body.night .m-item.selected{
+    border-color:#b0455c;background:linear-gradient(135deg,#2a1620,#231a2d);
+    box-shadow:0 8px 20px rgba(176,69,92,.35);
+  }
+  body.night .m-item.matched{
+    border-color:rgba(127,201,184,.55);background:linear-gradient(135deg,#12241f,#121f26);color:#7fc9b8;
+    box-shadow:0 0 0 4px rgba(127,201,184,.1);
+  }
+  body.night .m-item.wrong{border-color:#e0657a;background:#2a1419;}
+  .m-item.vanish{animation:vanish .5s cubic-bezier(.4,0,.6,1) forwards;pointer-events:none;}
+  @keyframes vanish{
+    0%{transform:scale(1) rotate(0);opacity:1;}
+    35%{transform:scale(1.06) rotate(-3deg);opacity:1;}
+    100%{transform:scale(.62) rotate(9deg);opacity:0;filter:blur(3px);}
+  }
+  body.night .effect{
+    background:linear-gradient(115deg,#7d1f30,#c93b52 38%,#e9dff2 72%,#6f86c8);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 18px rgba(201,59,82,.55),0 0 42px rgba(111,134,200,.45);
+    font-size:42px;
+  }
+  body.night .match-tip{color:#8f8da8;}
+  body.night .choice-word{
+    background:
+      radial-gradient(420px 300px at 90% 0%, #1c1526 0%, rgba(28,21,38,0) 70%),
+      radial-gradient(360px 260px at 0% 100%, #111a2b 0%, rgba(17,26,43,0) 70%),
+      #121119;
+    border-color:rgba(140,155,200,.35);
+    box-shadow:0 14px 36px rgba(0,0,0,.55);
+  }
+  body.night .choice-word span{background:linear-gradient(120deg,#efd8e4,#8fa9dd 75%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  body.night .choice-word .spk{color:#8a88a4;-webkit-text-fill-color:#8a88a4;}
+  body.night .choice-opts .m-item.correct{
+    border-color:rgba(127,201,184,.55);background:linear-gradient(135deg,#12241f,#121f26);color:#7fc9b8;
+  }
+  body.night .clear-bank{border-color:rgba(120,140,200,.3);background:rgba(255,255,255,.06);color:#9b99b4;}
+
+
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="inner">
+    <div class="logo"><span class="dot"></span><span>单词口袋</span></div>
+    <div class="tabs">
+      <button data-view="practice" class="active">练练看</button>
+      <button data-view="list">词表</button>
+      <button data-view="stats">统计</button>
+      <button id="themeBtn" class="theme-btn" onclick="toggleNight()" title="夜间模式">🌙</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ===== 练练看（连连看 / 认认看） ===== -->
+<div class="wrap view active" id="view-practice">
+  <div id="practiceHome">
+    <div class="section-title">选择练习模式</div>
+    <button class="mode-card" onclick="openRules('match')">
+      <span class="mode-title">连连看</span>
+      <span class="mode-desc">左边单词连右边中文，一次即刻判定</span>
+    </button>
+    <button class="mode-card" onclick="openRules('choice')">
+      <span class="mode-title">认认看</span>
+      <span class="mode-desc">认词义或认单词，四选一答对前进</span>
+    </button>
+    <div class="match-tip">两种模式都是轮测制：一轮 688 个单词不重复</div>
+  </div>
+
+  <div id="practiceRules" style="display:none">
+    <div class="rules-box">
+      <h3 id="rulesTitle">练习规则</h3>
+      <div id="choiceTypeBox" class="type-box" style="display:none">
+        <div class="type-label">考查方向</div>
+        <div class="seg" id="typeSeg">
+          <button data-type="meaning" onclick="setChoiceType('meaning')">认词义</button>
+          <button data-type="word" onclick="setChoiceType('word')">认单词</button>
+        </div>
+      </div>
+      <div id="rulesBody" class="rules-body"></div>
+    </div>
+    <div class="rules-actions">
+      <button class="mini-btn" onclick="backToHome()">返回</button>
+      <button class="btn-primary" id="rulesStartBtn" onclick="confirmRules()">已确认规则，开始练习</button>
+    </div>
+  </div>
+
+  <!-- 连连看 -->
+  <div id="matchPlay" style="display:none">
+    <div class="round-box">
+      <div class="round-top">
+        <span id="roundLabel">已完成 0 / 688</span>
+        <span id="groupLabel">本组 0 / 5</span>
+      </div>
+      <div class="round-bar"><i id="roundFill" style="width:0%"></i></div>
+    </div>
+    <div class="match-head">
+      <span class="streak" id="matchStreak">连对 0</span>
+      <span class="timer-chip" id="matchTimer">⏱ 00:00</span>
+      <span class="head-right">
+        <button class="mini-btn" onclick="backToHome()">返回</button>
+        <button class="mini-btn" id="soundBtn" onclick="toggleSound()" title="音效开关">🔊</button>
+        <button class="mini-btn" onclick="resetMatchCycle()">重置</button>
+      </span>
+    </div>
+    <div class="match-board" id="matchBoard">
+      <div class="match-col" id="colLeft"></div>
+      <div class="match-col" id="colRight"></div>
+    </div>
+    <div id="matchFinish" class="finish" style="display:none">
+      <div class="big-emoji">✨</div>
+      <h2 id="matchFinishTitle">这组连完啦</h2>
+      <p id="matchSummary"></p>
+      <button class="btn-primary" id="matchNextBtn">下一组（5 个）</button>
+    </div>
+  </div>
+
+  <!-- 认认看 -->
+  <div id="choicePlay" style="display:none">
+    <div class="round-box">
+      <div class="round-top">
+        <span id="choiceLabel">已完成 0 / 688</span>
+        <span id="choiceRight">答对 0</span>
+      </div>
+      <div class="round-bar"><i id="choiceFill" style="width:0%"></i></div>
+    </div>
+    <div class="match-head">
+      <span class="streak" id="choiceStreak">连对 0</span>
+      <span class="timer-chip" id="choiceTimer">⏱ 00:00</span>
+      <span class="head-right">
+        <button class="mini-btn" onclick="backToHome()">返回</button>
+        <button class="mini-btn" id="choiceSoundBtn" onclick="toggleSound()" title="音效开关">🔊</button>
+        <button class="mini-btn" onclick="resetChoiceCycle()">重置</button>
+      </span>
+    </div>
+
+    <div class="choice-word" id="choiceWord" onclick="repeatChoiceWord()">—</div>
+    <div class="choice-opts" id="choiceOpts"></div>
+
+    <div id="choiceFinish" class="finish" style="display:none">
+      <div class="big-emoji">✨</div>
+      <h2 id="choiceFinishTitle">全部测完啦</h2>
+      <p id="choiceSummary"></p>
+      <button class="btn-primary" id="choiceRestartBtn">再来一轮</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 词表视图 ===== -->
+<div class="wrap view" id="view-list">
+  <div class="section-title">我的词表</div>
+  <div class="list-total">共 <b id="listTotal">0</b> 个单词</div>
+
+  <div class="list-settings">
+    <div class="setting-row">
+      <span class="setting-label">排序</span>
+      <div class="seg" id="sortSeg">
+        <button data-sort="az">A-Z</button>
+        <button data-sort="random">乱序</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">遮挡</span>
+      <div class="seg" id="maskSeg">
+        <button data-mask="none">不遮</button>
+        <button data-mask="en">遮单词</button>
+        <button data-mask="zh">遮中文</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="list" id="wordList"></div>
+
+  <div class="import-box">
+    <div class="section-title" style="margin-top:0">导入自定义单词</div>
+    <textarea id="importArea" placeholder="每行一个，格式：单词 释义&#10;例如：&#10;abandon 放弃；抛弃&#10;benefit 益处；有益于"></textarea>
+    <div class="import-tip">支持「单词 空格/逗号/制表符 释义」一行一条；导入后自动合并去重。</div>
+    <div class="row">
+      <button class="btn-primary" onclick="importWords()">导入词表</button>
+      <button class="btn-ghost" onclick="resetBuiltin()">恢复示例词表</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 统计视图 ===== -->
+<div class="wrap view" id="view-stats">
+  <div class="section-title">战绩</div>
+  <div class="battle">
+    <div class="battle-head"><span>连连看</span></div>
+    <div class="battle-grid">
+      <div class="cell"><span class="k">练习数</span><b id="msSessions">0</b></div>
+      <div class="cell"><span class="k">完成数</span><b id="msDone">0</b></div>
+      <div class="cell"><span class="k">最高连对</span><b id="msBest">0</b></div>
+      <div class="cell"><span class="k">正确率</span><b id="msRate">—</b></div>
+      <div class="cell"><span class="k">答对</span><b id="msRight">0</b></div>
+      <div class="cell"><span class="k">答错</span><b id="msWrong">0</b></div>
+      <div class="cell wide"><span class="k">总时长</span><b id="msTime">00:00</b></div>
+    </div>
+  </div>
+  <div class="battle">
+    <div class="battle-head"><span>认认看 · 认词义</span></div>
+    <div class="battle-grid">
+      <div class="cell"><span class="k">练习数</span><b id="cmSessions">0</b></div>
+      <div class="cell"><span class="k">完成数</span><b id="cmDone">0</b></div>
+      <div class="cell"><span class="k">最高连对</span><b id="cmBest">0</b></div>
+      <div class="cell"><span class="k">正确率</span><b id="cmRate">—</b></div>
+      <div class="cell"><span class="k">答对</span><b id="cmRight">0</b></div>
+      <div class="cell"><span class="k">答错</span><b id="cmWrong">0</b></div>
+      <div class="cell wide"><span class="k">总时长</span><b id="cmTime">00:00</b></div>
+    </div>
+  </div>
+  <div class="battle">
+    <div class="battle-head"><span>认认看 · 认单词</span></div>
+    <div class="battle-grid">
+      <div class="cell"><span class="k">练习数</span><b id="cwSessions">0</b></div>
+      <div class="cell"><span class="k">完成数</span><b id="cwDone">0</b></div>
+      <div class="cell"><span class="k">最高连对</span><b id="cwBest">0</b></div>
+      <div class="cell"><span class="k">正确率</span><b id="cwRate">—</b></div>
+      <div class="cell"><span class="k">答对</span><b id="cwRight">0</b></div>
+      <div class="cell"><span class="k">答错</span><b id="cwWrong">0</b></div>
+      <div class="cell wide"><span class="k">总时长</span><b id="cwTime">00:00</b></div>
+    </div>
+  </div>
+
+  <div class="section-title">错题库</div>
+  <div class="list" id="wrongBankList"></div>
+  <div style="text-align:center">
+    <button class="clear-bank" onclick="clearWrongBank()">清空错题库</button>
+  </div>
+  <div class="ver">版本 v2026.12.13-b</div>
+</div>
+
+<script>
+/* ========== 内置示例词表 ========== */
+const BUILTIN = [
+  {en: "personal", phonetic: "", zh: "adj.私人的，个人的", ex: ""},
+  {en: "tie", phonetic: "", zh: "v.系，联系 n. 关系; 领带；纽带；平局", ex: ""},
+  {en: "still", phonetic: "", zh: "adj.静止的；adv.甚至，仍然；虽然如此﹐尽管那样﹐然而", ex: ""},
+  {en: "offer", phonetic: "", zh: "v. 提供，出（价）；愿意（做某事）n.主动提议；建议; 出价，报价； （通常为短期的）减价，削价；处理价；特价", ex: ""},
+  {en: "addition", phonetic: "", zh: "n.增加；附加物", ex: ""},
+  {en: "success", phonetic: "", zh: "n.成功；成功的人（或事物）", ex: ""},
+  {en: "produce", phonetic: "", zh: "v.生产，引起 n. （农）产品", ex: ""},
+  {en: "expect", phonetic: "", zh: "v.预料，预计；期待", ex: ""},
+  {en: "cause", phonetic: "", zh: "v.引起；n.原因；事业；目标", ex: ""},
+  {en: "state", phonetic: "", zh: "n.情形，状态；v.声明，陈述 adj.国家的", ex: ""},
+  {en: "manage", phonetic: "", zh: "v.管理；设法做成（to）", ex: ""},
+  {en: "directly", phonetic: "", zh: "adv.直接地；conj.一......就", ex: ""},
+  {en: "improve", phonetic: "", zh: "v.改善，提高", ex: ""},
+  {en: "wonder", phonetic: "", zh: "n.奇迹；v.〔对某事〕感到疑惑﹔想要知道；怀疑", ex: ""},
+  {en: "present", phonetic: "", zh: "adj.当前的，出席的；v.呈现；赠送；出席 n.礼物；现在", ex: ""},
+  {en: "underline", phonetic: "", zh: "v.在…下面划线；强调", ex: ""},
+  {en: "mislead", phonetic: "", zh: "v.误导；将…引入歧途", ex: ""},
+  {en: "complete", phonetic: "", zh: "v.完成；adj.完整的", ex: ""},
+  {en: "lead", phonetic: "", zh: "v.导致（to），带领；过（…的生活）；n.领头位置；铅（一种化学元素）", ex: ""},
+  {en: "sensitive", phonetic: "", zh: "adj.敏感的；〔对光﹑温度﹑位置等的细微变化〕敏感度高的﹐灵敏的；体贴的，体恤的，善解人意的", ex: ""},
+  {en: "valuable", phonetic: "", zh: "adj.贵重的;；珍贵的﹐宝贵的", ex: ""},
+  {en: "courageous", phonetic: "", zh: "adj.勇敢的", ex: ""},
+  {en: "tend", phonetic: "", zh: "v.趋向，照顾（to）", ex: ""},
+  {en: "matter", phonetic: "", zh: "n.事情；v.要紧", ex: ""},
+  {en: "realise", phonetic: "", zh: "v.意识到，认识到；实现（梦想）", ex: ""},
+  {en: "acceptable", phonetic: "", zh: "adj.可接受的；合意的", ex: ""},
+  {en: "consider", phonetic: "", zh: "v.考虑，认为", ex: ""},
+  {en: "support", phonetic: "", zh: "v. 支持；扶持；养活；赡养；支撑；n. 支持；支撑；支撑物；支承；支柱；支座", ex: ""},
+  {en: "fit", phonetic: "", zh: "adj.适宜的；健康的；v.安装(in)，适合，使胜任（某工作）；将…放(进)；小心固定;稳固放置；n.一阵（忍不住的咳嗽、笑）", ex: ""},
+  {en: "hang", phonetic: "", zh: "v.挂；悬挂；（使）低垂，下垂；（被）绞死，施以绞刑", ex: ""},
+  {en: "protect", phonetic: "", zh: "v.保护;﹔防护", ex: ""},
+  {en: "professional", phonetic: "", zh: "adj.专业的；内行的；高水平的n.职业，专业；专业人士；专家；职业运动员；内行；技术精湛者", ex: ""},
+  {en: "widen", phonetic: "", zh: "v.使变宽;；(使)〔范围〕扩大", ex: ""},
+  {en: "require", phonetic: "", zh: "v.要求;要〔某物〕", ex: ""},
+  {en: "creative", phonetic: "", zh: "adj.创造性的;有创造力的", ex: ""},
+  {en: "deal", phonetic: "", zh: "v.处理（with）；n.交易；待遇", ex: ""},
+  {en: "popularity", phonetic: "", zh: "n.普及，流行", ex: ""},
+  {en: "attend", phonetic: "", zh: "v.出席，关心（to）；处理(to)；去（学校、教堂等）；上（学）", ex: ""},
+  {en: "prefer", phonetic: "", zh: "v.更喜欢;宁愿", ex: ""},
+  {en: "wild", phonetic: "", zh: "adj.野生的 n. 自然环境；野生状态; n. 偏远地区；人烟稀少的地区", ex: ""},
+  {en: "quality", phonetic: "", zh: "n.质量，品质", ex: ""},
+  {en: "perform", phonetic: "", zh: "v.执行，履行，做；做表演；工作；运转", ex: ""},
+  {en: "promise", phonetic: "", zh: "n.获得成功的迹象；吉兆，迹象；诺言；v.允诺，答应", ex: ""},
+  {en: "necessarily", phonetic: "", zh: "adv.必然地，不可避免地；必要地", ex: ""},
+  {en: "store", phonetic: "", zh: "v.储存；n.商店", ex: ""},
+  {en: "general", phonetic: "", zh: "adj.普遍的；一般的，常规的；概括性的，大体的，笼统的;首席的，总管的", ex: ""},
+  {en: "condition", phonetic: "", zh: "n.情况，条件；（因不可能治愈而长期患有的）疾病；（先决）；条件；前提；（某群体的）生存状态，处境 v.使习惯于；使适应", ex: ""},
+  {en: "vary", phonetic: "", zh: "v.改变；不同，有差异", ex: ""},
+  {en: "suffer", phonetic: "", zh: "v.（因疾病、痛苦、悲伤等）受苦，受难，受折磨； 遭受；蒙受；变差；变糟", ex: ""},
+  {en: "speech", phonetic: "", zh: "n.演讲，发言；说话的能力；口语", ex: ""},
+  {en: "respect", phonetic: "", zh: "v.尊敬，尊重；n.尊敬，尊重；（事物的）方面，细节", ex: ""},
+  {en: "disappoint", phonetic: "", zh: "v.使失望", ex: ""},
+  {en: "simplify", phonetic: "", zh: "v.简化，使简单", ex: ""},
+  {en: "raise", phonetic: "", zh: "v.举起；筹集；提出；抚养﹐养育；饲养，种植", ex: ""},
+  {en: "refer", phonetic: "", zh: "v.涉及，提到；查阅（to）", ex: ""},
+  {en: "achievement", phonetic: "", zh: "n.成就", ex: ""},
+  {en: "particular", phonetic: "", zh: "adj.特定的﹐特指的；讲究的，挑剔的", ex: ""},
+  {en: "prevent", phonetic: "", zh: "v.阻止", ex: ""},
+  {en: "regular", phonetic: "", zh: "adj.有规律的，定期的 n.常客", ex: ""},
+  {en: "connect", phonetic: "", zh: "v.连接，联系(with)", ex: ""},
+  {en: "subject", phonetic: "", zh: "n.主题，实验对象，科目；adj.服从的; 取决于；视…而定; 可能受…影响的；易遭受…的", ex: ""},
+  {en: "physical", phonetic: "", zh: "adj.物质的，身体的", ex: ""},
+  {en: "check", phonetic: "", zh: "n.支票，检查；账单 v.核对", ex: ""},
+  {en: "position", phonetic: "", zh: "n.位置，立场；v.定位，安置", ex: ""},
+  {en: "concern", phonetic: "", zh: "v.涉及；让......担忧 n.担心，忧虑; 关爱，关心； 生意兴隆的业务；发展中的事业", ex: ""},
+  {en: "force", phonetic: "", zh: "v.强迫；n.力；力量；武力", ex: ""},
+  {en: "satisfy", phonetic: "", zh: "v.使满意；使满足", ex: ""},
+  {en: "organize", phonetic: "", zh: "v.组织; 整理,使有条理", ex: ""},
+  {en: "charge", phonetic: "", zh: "n.要价，收费；控告；指责；职责，责任；充电；突然猛冲 v. 收费，要价；控告，起诉；把…记在账上；在某人账上记入；突然猛冲；向…方向冲去；充电", ex: ""},
+  {en: "favor", phonetic: "", zh: "n.帮助, 好事, 恩惠; 赞同；支持 v. 较喜欢; 特别照顾；偏袒; 有助于；有利于", ex: ""},
+  {en: "damage", phonetic: "", zh: "v.损害；n.损害；损伤", ex: ""},
+  {en: "publish", phonetic: "", zh: "v.出版，发行；公布，发布", ex: ""},
+  {en: "focus", phonetic: "", zh: "n.焦点；v.聚焦在，集中注意力于", ex: ""},
+  {en: "affect", phonetic: "", zh: "v.影响；感动，打动", ex: ""},
+  {en: "feed", phonetic: "", zh: "v.喂养；供给食物;供给，供应 n.v.喂养；供给食物 n. 丰盛的一餐;（博客、新闻网站、社交网站等的）信息推送，信息订阅功能;动物的饲料；植物的肥料", ex: ""},
+  {en: "weigh", phonetic: "", zh: "linking v. 重量是；v.称(重量)，重达；权衡，考虑", ex: ""},
+  {en: "pressure", phonetic: "", zh: "n.压力，压强；心理压力", ex: ""},
+  {en: "credit", phonetic: "", zh: "n.信用；学分，赞扬，信誉；v.相信；把钱存入（账户）", ex: ""},
+  {en: "visible", phonetic: "", zh: "adj.可见的；明显的，显而易见的", ex: ""},
+  {en: "operate", phonetic: "", zh: "v.操作，经营，动手术；运转，运作", ex: ""},
+  {en: "warn", phonetic: "", zh: "v.警告；提醒", ex: ""},
+  {en: "relate", phonetic: "", zh: "v.有关联(to)，陈述", ex: ""},
+  {en: "strength", phonetic: "", zh: "n.力量，(精神）力量；优势，强项", ex: ""},
+  {en: "stress", phonetic: "", zh: "v.强调；n.压力，强调", ex: ""},
+  {en: "attack", phonetic: "", zh: "n.攻击；（疾病的）发作；侵袭；（情感的）一阵突发v.攻击；批评，抨击", ex: ""},
+  {en: "determine", phonetic: "", zh: "v.下决心；决定、确定（事实、原因等）", ex: ""},
+  {en: "volunteer", phonetic: "", zh: "n.志愿者；v.(自愿)做", ex: ""},
+  {en: "lack", phonetic: "", zh: "n.缺乏；不足之处v.缺乏(of/in)", ex: ""},
+  {en: "equipment", phonetic: "", zh: "n.设备；配备；装备", ex: ""},
+  {en: "expense", phonetic: "", zh: "n.花费；费用、开销", ex: ""},
+  {en: "deliver", phonetic: "", zh: "v.递送，传递；发表（演讲）; 交付；助产，接生", ex: ""},
+  {en: "compare", phonetic: "", zh: "v.比较(with)；对照；比喻(to)", ex: ""},
+  {en: "spread", phonetic: "", zh: "v.延伸，传播；扩散；涂抹（如涂抹黄油）; n.传播；散布；扩展；蔓延", ex: ""},
+  {en: "seek", phonetic: "", zh: "v.寻找；探求；追求", ex: ""},
+  {en: "distant", phonetic: "", zh: "adj.遥远的；远处的；冷淡的，疏远的", ex: ""},
+  {en: "original", phonetic: "", zh: "adj.原始的，最初的；原创的 n.原件；原作；原物", ex: ""},
+  {en: "impress", phonetic: "", zh: "v.给…留下深刻的好印象；影响；打动(on/upon)", ex: ""},
+  {en: "remind", phonetic: "", zh: "v.提醒(of); 使......想起（of/about)", ex: ""},
+  {en: "communicate", phonetic: "", zh: "v.交流(with);沟通；传达", ex: ""},
+  {en: "range", phonetic: "", zh: "n.范围，系列；v.变化范围；排列；漫游 (from...to...)", ex: ""},
+  {en: "guidance", phonetic: "", zh: "n.指导;引导；指引", ex: ""},
+  {en: "avoid", phonetic: "", zh: "v.避免；躲避", ex: ""},
+  {en: "opportunity", phonetic: "", zh: "n.机会；时机", ex: ""},
+  {en: "emotion", phonetic: "", zh: "n.情绪；情感", ex: ""},
+  {en: "equal", phonetic: "", zh: "adj. 相等的；平等的 (v.) 等于；比得上 (to)", ex: ""},
+  {en: "contain", phonetic: "", zh: "v.包含；容纳；控制", ex: ""},
+  {en: "hardly", phonetic: "", zh: "adv.几乎不；简直不", ex: ""},
+  {en: "announce", phonetic: "", zh: "v.宣布；通告", ex: ""},
+  {en: "reward", phonetic: "", zh: "v.奖赏；酬谢；n.奖励；报酬", ex: ""},
+  {en: "desire", phonetic: "", zh: "n.渴望；欲望；v.渴望；希望", ex: ""},
+  {en: "promote", phonetic: "", zh: "v.促进；促销；推广；升迁；晋升", ex: ""},
+  {en: "gather", phonetic: "", zh: "v.聚集；收集；n.聚集；集会", ex: ""},
+  {en: "similarity", phonetic: "", zh: "n.相似，类似；类似之处", ex: ""},
+  {en: "advance", phonetic: "", zh: "n.进步，提升；预付款 v.推进，提升", ex: ""},
+  {en: "percent", phonetic: "", zh: "n.百分比；百分率", ex: ""},
+  {en: "character", phonetic: "", zh: "n.性格；特性；人物；角色", ex: ""},
+  {en: "frighten", phonetic: "", zh: "v.使惊吓；使害怕", ex: ""},
+  {en: "accessible", phonetic: "", zh: "adj.易接近的；可进入的；可理解的", ex: ""},
+  {en: "potential", phonetic: "", zh: "adj.潜在的；可能的n.潜力；潜能", ex: ""},
+  {en: "review", phonetic: "", zh: "v.复习；回顾；评论n.评论；回顾；复习", ex: ""},
+  {en: "replace", phonetic: "", zh: "v.取代；替换", ex: ""},
+  {en: "greedy", phonetic: "", zh: "adj.贪婪的；贪心的", ex: ""},
+  {en: "shock", phonetic: "", zh: "n.震惊，冲击；电击；令人震惊的事v.使震惊；使受冲击", ex: ""},
+  {en: "judge", phonetic: "", zh: "v.判断；评判；n.法官，裁判", ex: ""},
+  {en: "praise", phonetic: "", zh: "n.称赞；赞美；v.称赞；赞美", ex: ""},
+  {en: "recover", phonetic: "", zh: "v.恢复；康复", ex: ""},
+  {en: "confuse", phonetic: "", zh: "v.使困惑；混淆", ex: ""},
+  {en: "spot", phonetic: "", zh: "n.地点；斑点；v.发现；认出", ex: ""},
+  {en: "attempt", phonetic: "", zh: "v.企图，尝试 （n.)尝试；努力", ex: ""},
+  {en: "available", phonetic: "", zh: "adj.可用的；可得到的", ex: ""},
+  {en: "destruction", phonetic: "", zh: "n.破坏，毁灭", ex: ""},
+  {en: "construct", phonetic: "", zh: "v.建造，构造", ex: ""},
+  {en: "function", phonetic: "", zh: "n.功能；作用；v.起作用；运行", ex: ""},
+  {en: "argument", phonetic: "", zh: "n.论点；争论，辩论；争吵", ex: ""},
+  {en: "labor", phonetic: "", zh: "n.劳力；劳动", ex: ""},
+  {en: "private", phonetic: "", zh: "adj.私人的，秘密的", ex: ""},
+  {en: "repeat", phonetic: "", zh: "v.重复；复述;v.重复；复述 n.重播的电视（或广播）节目;重演的事物；重复的事件;(音乐）重复段；反复部分", ex: ""},
+  {en: "spirit", phonetic: "", zh: "n. 精神；心灵;（某种类型的）人;勇气；志气；意志；活力;心态；态度 ；灵魂；鬼魂, 幽灵; 真实意义,实质；情绪，心境", ex: ""},
+  {en: "suppose", phonetic: "", zh: "v. （根据所知）认为，推断，料想; 假定,假设,设想; 我看,要我说,我想", ex: ""},
+  {en: "desert", phonetic: "", zh: "n.沙漠；荒漠；荒原 v.抛弃，离弃，遗弃（某人）；舍弃，离开（某地）；擅离（部队）", ex: ""},
+  {en: "exchange", phonetic: "", zh: "n.〔学生﹑教师等的〕互访﹐交换; 交换；交流; 兑换；汇兑v.交换；互换; 兑换；汇兑", ex: ""},
+  {en: "fairly", phonetic: "", zh: "adv.公正地，相当地", ex: ""},
+  {en: "regret", phonetic: "", zh: "v. 后悔〔做了某事〕﹔对…感到遗憾 n. 懊悔﹐悔恨﹔遗憾﹔惋惜", ex: ""},
+  {en: "strict", phonetic: "", zh: "adj. 严格的﹐严厉的", ex: ""},
+  {en: "fellow", phonetic: "", zh: "adj. 同类的；同事的；同伴的；同情况的 n.同事，家伙；伙伴", ex: ""},
+  {en: "gradually", phonetic: "", zh: "adv.逐渐地；渐进地", ex: ""},
+  {en: "belief", phonetic: "", zh: "n.信心，信念，信仰", ex: ""},
+  {en: "imagination", phonetic: "", zh: "n.想象力", ex: ""},
+  {en: "official", phonetic: "", zh: "adj.正式的；官方的 n.官员", ex: ""},
+  {en: "account", phonetic: "", zh: "n. 叙述﹐描写﹐报道; 账户; 账单；〔公司的〕账目 v. (+for) 占〔一定数量或比例〕; 是…的原因; 解释﹐说明", ex: ""},
+  {en: "persuade", phonetic: "", zh: "v.说服； 使信服", ex: ""},
+  {en: "figure", phonetic: "", zh: "n.人物；数字；（隐约可见的）人影； 身材；体形；图形 v. 认为，认定（某事将发生或属实）", ex: ""},
+  {en: "seldom", phonetic: "", zh: "adv.很少;不常", ex: ""},
+  {en: "eager", phonetic: "", zh: "adj.渴望的；热切的", ex: ""},
+  {en: "recommend", phonetic: "", zh: "v.推荐，建议", ex: ""},
+  {en: "remove", phonetic: "", zh: "v.移除；去除；搬迁;开除;摘掉；脱掉", ex: ""},
+  {en: "unique", phonetic: "", zh: "adj.独一无二的；独特的；罕见的", ex: ""},
+  {en: "risk", phonetic: "", zh: "v.冒...的危险；冒险；n.危险，风险", ex: ""},
+  {en: "economic", phonetic: "", zh: "adj.经济的；经济学的", ex: ""},
+  {en: "pollution", phonetic: "", zh: "n.污染；污染物；环境污染", ex: ""},
+  {en: "literature", phonetic: "", zh: "n.文学；文献", ex: ""},
+  {en: "consume", phonetic: "", zh: "v.消耗，消费；(使)沉溺，(使)沉迷，(使)充满(感情或思想）", ex: ""},
+  {en: "stick", phonetic: "", zh: "v.粘住，坚持;将…刺入（或插入）；刺；戳；插入 n.条状物；棍状物;（木料或塑料制成的有特定用途的）棍，条，签", ex: ""},
+  {en: "devote", phonetic: "", zh: "v.致力于；奉献", ex: ""},
+  {en: "predict", phonetic: "", zh: "v.预言；预测", ex: ""},
+  {en: "complain", phonetic: "", zh: "v.抱怨；诉苦", ex: ""},
+  {en: "annoy", phonetic: "", zh: "v.使恼怒，使生气；打扰，骚扰", ex: ""},
+  {en: "apply", phonetic: "", zh: "v. 应用；申请；涂抹", ex: ""},
+  {en: "handle", phonetic: "", zh: "v.处理；操作 n.把手；手柄", ex: ""},
+  {en: "object", phonetic: "", zh: "v.反对(to)；n.目标，物体；对象", ex: ""},
+  {en: "select", phonetic: "", zh: "v.挑选；选择", ex: ""},
+  {en: "opposite", phonetic: "", zh: "adj.相反的，对立的，对面的", ex: ""},
+  {en: "solution", phonetic: "", zh: "n.解决办法；溶液；溶解（过程）", ex: ""},
+  {en: "struggle", phonetic: "", zh: "(n./v.) 斗争；挣扎；奋斗，拼搏", ex: ""},
+  {en: "approach", phonetic: "", zh: "v.靠近；着手处理，对付；建议，要求n.途径，方法(to)", ex: ""},
+  {en: "urgent", phonetic: "", zh: "adj.紧急的；迫切的", ex: ""},
+  {en: "delight", phonetic: "", zh: "n.高兴；愉快 v. 使高兴；使愉快", ex: ""},
+  {en: "talent", phonetic: "", zh: "(n.) 天赋；才能 有才能的人﹐天才", ex: ""},
+  {en: "track", phonetic: "", zh: "(v.) 跟踪；追踪 n. 小路；轨道; 跑道；田径运动", ex: ""},
+  {en: "arrange", phonetic: "", zh: "v.安排；整理；改编（乐曲）", ex: ""},
+  {en: "wealth", phonetic: "", zh: "n.财富；财产", ex: ""},
+  {en: "security", phonetic: "", zh: "n.安全；保障；安保措施", ex: ""},
+  {en: "entire", phonetic: "", zh: "adj.全部的；整个的", ex: ""},
+  {en: "positive", phonetic: "", zh: "adj.积极的；肯定的", ex: ""},
+  {en: "rarely", phonetic: "", zh: "adv.很少；难得；罕见地", ex: ""},
+  {en: "reflect", phonetic: "", zh: "v.反射，反映；深思", ex: ""},
+  {en: "contact", phonetic: "", zh: "v.接触，联系；n.接触，联系", ex: ""},
+  {en: "hesitate", phonetic: "", zh: "v.犹豫；踌躇", ex: ""},
+  {en: "permit", phonetic: "", zh: "v.允许；许可； (n.) 许可证；执照", ex: ""},
+  {en: "rapid", phonetic: "", zh: "adj.迅速的；快速的；急速的", ex: ""},
+  {en: "colleague", phonetic: "", zh: "n.同事；同僚", ex: ""},
+  {en: "conclude", phonetic: "", zh: "v.总结；结束；得出结论", ex: ""},
+  {en: "host", phonetic: "", zh: "n.主人，主持人；v.主办，主持", ex: ""},
+  {en: "version", phonetic: "", zh: "n.版本；译本；变体", ex: ""},
+  {en: "accommodation", phonetic: "", zh: "n.住处，住宿；膳宿", ex: ""},
+  {en: "possess", phonetic: "", zh: "v.拥有；具有；支配，控制", ex: ""},
+  {en: "collection", phonetic: "", zh: "n.收集；收藏品；系列", ex: ""},
+  {en: "survive", phonetic: "", zh: "v.幸存；幸存；比......活得长", ex: ""},
+  {en: "feature", phonetic: "", zh: "n.特征；特色；v.以…为特色﹐是…的特征﹔是…的重要组成部分", ex: ""},
+  {en: "appreciate", phonetic: "", zh: "v.欣赏，感激；感谢；意识到；理解﹐明白；增值﹐升值", ex: ""},
+  {en: "embarrass", phonetic: "", zh: "v.使尴尬;使局促不安", ex: ""},
+  {en: "profit", phonetic: "", zh: "n. 利润，经济收益；v. 获利，从中受益", ex: ""},
+  {en: "ancient", phonetic: "", zh: "adj.古老的;来自古代的", ex: ""},
+  {en: "historical", phonetic: "", zh: "adj.历史的;有关历史的; 基于历史的", ex: ""},
+  {en: "victim", phonetic: "", zh: "n.受害者;牺牲品;受害物", ex: ""},
+  {en: "broaden", phonetic: "", zh: "v.扩大；拓宽;增宽", ex: ""},
+  {en: "plastic", phonetic: "", zh: "n. 塑料；塑性材料 adj. 可塑的；塑性的；塑料制的", ex: ""},
+  {en: "primary", phonetic: "", zh: "adj.主要的；首要的；最初的；基本的", ex: ""},
+  {en: "reaction", phonetic: "", zh: "n. 反应；回应", ex: ""},
+  {en: "represent", phonetic: "", zh: "v. 代表；象征；表现；描绘", ex: ""},
+  {en: "response", phonetic: "", zh: "n.反应，回应；响应(to)", ex: ""},
+  {en: "surround", phonetic: "", zh: "v.包围;环绕", ex: ""},
+  {en: "average", phonetic: "", zh: "adj.平均的; 普通的；平常的 n. 平均数；平均水平；一般水准", ex: ""},
+  {en: "smooth", phonetic: "", zh: "v.使顺利，使光滑；adj.顺利的，光滑的", ex: ""},
+  {en: "cast", phonetic: "", zh: "v.投掷；扔，掷，抛；投射（光、影子等）；分配（角色）；向…投以（视线、笑容等）", ex: ""},
+  {en: "chemical", phonetic: "", zh: "adj.化学的；n.化学物质；化学制品", ex: ""},
+  {en: "prison", phonetic: "", zh: "n.监狱；监禁", ex: ""},
+  {en: "purchase", phonetic: "", zh: "(v.) 购买 (n.) 购买；购得的物品", ex: ""},
+  {en: "straight", phonetic: "", zh: "adj.直的；直率的；连续的 adv. 笔直地﹐成直线地; 平正地；连续地", ex: ""},
+  {en: "switch", phonetic: "", zh: "v.切换；转变；开关（操作）n.（电路的）开关，闸，转换器;（尤指突然彻底的）改变，转变", ex: ""},
+  {en: "treatment", phonetic: "", zh: "n.对待，待遇；治疗;处理", ex: ""},
+  {en: "aware", phonetic: "", zh: "adj.意识到的，明白的；注意到的；察觉到的", ex: ""},
+  {en: "narrow", phonetic: "", zh: "(adj.) 狭窄的 (v.) 使变窄；缩小", ex: ""},
+  {en: "hire", phonetic: "", zh: "v.雇用；租用", ex: ""},
+  {en: "shoulder", phonetic: "", zh: "n.肩膀；v.肩负；承担", ex: ""},
+  {en: "content", phonetic: "", zh: "n.所容纳之物；所含之物；内容；（书、讲话、节目等的）内容；目录；〔尤指食物或饮料中某物质的〕含量adj.满意的；满足的(with)； v.使满意；使满足", ex: ""},
+  {en: "contribute", phonetic: "", zh: "v.贡献；投稿；促成", ex: ""},
+  {en: "concept", phonetic: "", zh: "n.概念；思想", ex: ""},
+  {en: "concert", phonetic: "", zh: "n.音乐会;演奏会", ex: ""},
+  {en: "conflict", phonetic: "", zh: "n.冲突；矛盾；武装冲突 v.矛盾﹐冲突﹐抵触", ex: ""},
+  {en: "decade", phonetic: "", zh: "n.十年", ex: ""},
+  {en: "sincere", phonetic: "", zh: "adj.真诚的;诚挚的； adj.真诚的;诚挚的；由衷的", ex: ""},
+  {en: "release", phonetic: "", zh: "v.释放;出版；发泄，释放情感 n. 公开,发行,发布; 新发行的东西；（尤指）新激光唱片，新电影;排放；泄漏；渗漏; 解脱，轻松感", ex: ""},
+  {en: "constant", phonetic: "", zh: "adj.持续不断的;不变的；连续的", ex: ""},
+  {en: "conduct", phonetic: "", zh: "v.实施；执行；指挥；引导", ex: ""},
+  {en: "overcome", phonetic: "", zh: "v.战胜，克服；压倒； v.战胜，克服；压倒；〔某种情绪〕控制…﹐对…产生极大的影响", ex: ""},
+  {en: "recycle", phonetic: "", zh: "v.循环利用；回收利用", ex: ""},
+  {en: "translate", phonetic: "", zh: "v.翻译；转化;导致﹐造成;理解", ex: ""},
+  {en: "fond", phonetic: "", zh: "adj.喜欢的(of)；深情的，柔情的", ex: ""},
+  {en: "grateful", phonetic: "", zh: "adj.感激的；感谢的", ex: ""},
+  {en: "guard", phonetic: "", zh: "(v.) 保护；防卫 (n.) 守卫；警卫", ex: ""},
+  {en: "motivate", phonetic: "", zh: "v.激发；激励", ex: ""},
+  {en: "pause", phonetic: "", zh: "(v.) 暂停；停止 (n.) 暂停；间歇", ex: ""},
+  {en: "celebrate", phonetic: "", zh: "v.庆祝；赞美；颂扬；歌颂", ex: ""},
+  {en: "trick", phonetic: "", zh: "(v.) 欺骗；戏弄 (n.) 诡计；戏法；技巧", ex: ""},
+  {en: "anxiety", phonetic: "", zh: "n.焦虑；忧虑", ex: ""},
+  {en: "debate", phonetic: "", zh: "(v.) 辩论；讨论 (n.) 辩论；讨论", ex: ""},
+  {en: "delay", phonetic: "", zh: "(v.) 延迟；推迟 (n.) 延迟；耽搁", ex: ""},
+  {en: "deserve", phonetic: "", zh: "v.值得；应受", ex: ""},
+  {en: "schedule", phonetic: "", zh: "n.时间表；日常安排v.安排，预定", ex: ""},
+  {en: "specific", phonetic: "", zh: "adj.特定的，具体的", ex: ""},
+  {en: "concentrate", phonetic: "", zh: "v.专注，集中(on)", ex: ""},
+  {en: "quit", phonetic: "", zh: "v.停止，辞职；放弃", ex: ""},
+  {en: "stare", phonetic: "", zh: "v.凝视；盯着看", ex: ""},
+  {en: "sympathy", phonetic: "", zh: "n.同情；同感﹐共鸣；〔尤指政治方面的〕赞同﹐支持", ex: ""},
+  {en: "alternative", phonetic: "", zh: "(adj.) 供选择的；替代的 (n.) 替代选择；备选方案", ex: ""},
+  {en: "analyze", phonetic: "", zh: "v.分析；解析", ex: ""},
+  {en: "ancestor", phonetic: "", zh: "n.祖先；先辈", ex: ""},
+  {en: "aspect", phonetic: "", zh: "n方面；观点；方位; （事物的）外观,样子,特征", ex: ""},
+  {en: "disability", phonetic: "", zh: "n.残疾；（某种）缺陷，障碍", ex: ""},
+  {en: "admire", phonetic: "", zh: "v.钦佩，羡慕，敬佩；欣赏，观赏", ex: ""},
+  {en: "adolescent", phonetic: "", zh: "adj.青春期的n.青少年", ex: ""},
+  {en: "faithfully", phonetic: "", zh: "adv.忠实地;如实地，准确地；有规律地", ex: ""},
+  {en: "previous", phonetic: "", zh: "adj.以前的;早先的", ex: ""},
+  {en: "reliable", phonetic: "", zh: "adj.可靠的; 值得信赖的", ex: ""},
+  {en: "legal", phonetic: "", zh: "adj.合法的，法律的", ex: ""},
+  {en: "compete", phonetic: "", zh: "v.竞争；参加比赛", ex: ""},
+  {en: "symbol", phonetic: "", zh: "n.象征；标志; 符号，记号", ex: ""},
+  {en: "trap", phonetic: "", zh: "n.陷阱，圈套；困境 v.困住；使陷入危险中；使陷入圈套", ex: ""},
+  {en: "apologize", phonetic: "", zh: "v.道歉，致歉(to sb for sth)", ex: ""},
+  {en: "mistaken", phonetic: "", zh: "adj.错误的", ex: ""},
+  {en: "vehicle", phonetic: "", zh: "n.车辆，交通工具；（赖以表达思想、感情或达到目的的）手段，工具", ex: ""},
+  {en: "brief", phonetic: "", zh: "adj.短暂的，简短的，简洁的", ex: ""},
+  {en: "sharp", phonetic: "", zh: "adj.急剧的，锋利的，敏锐的", ex: ""},
+  {en: "ordinary", phonetic: "", zh: "adj.平凡的，普通的", ex: ""},
+  {en: "absorb", phonetic: "", zh: "v.吸收，吞没；全神贯注", ex: ""},
+  {en: "ceremony", phonetic: "", zh: "n.典礼；仪式", ex: ""},
+  {en: "maintain", phonetic: "", zh: "v.维持；保持；坚持（意见）；维修，保养；供养；扶养", ex: ""},
+  {en: "consequence", phonetic: "", zh: "n.后果；结果; 重要性", ex: ""},
+  {en: "citizen", phonetic: "", zh: "n.市民；公民", ex: ""},
+  {en: "violence", phonetic: "", zh: "n.暴力，暴行; 〔言语或反应的〕愤怒﹐激烈", ex: ""},
+  {en: "bid", phonetic: "", zh: "v.出价，投标;〔为争取某物而作的〕努力", ex: ""},
+  {en: "bitter", phonetic: "", zh: "adj.苦的，痛苦的; 愤愤不平的﹐充满怨恨的", ex: ""},
+  {en: "shame", phonetic: "", zh: "n.羞愧，耻辱；可耻的人或事物", ex: ""},
+  {en: "bury", phonetic: "", zh: "v.埋葬;；掩埋；隐藏；把〔感情或记忆〕埋在心里:", ex: ""},
+  {en: "accurate", phonetic: "", zh: "adj.精确的,，准确的，正确无误的", ex: ""},
+  {en: "adapt", phonetic: "", zh: "v. 适应(to)，调整；改编(for)", ex: ""},
+  {en: "regardless", phonetic: "", zh: "adv. 不顾的，不考虑的(of)", ex: ""},
+  {en: "commercial", phonetic: "", zh: "adj.商业的;贸易的；盈利的，为赚钱的", ex: ""},
+  {en: "confidence", phonetic: "", zh: "n.信心，信任;坚信﹐笃信;秘密，机密", ex: ""},
+  {en: "amaze", phonetic: "", zh: "v. 使吃惊，使惊叹", ex: ""},
+  {en: "amuse", phonetic: "", zh: "v. 娱乐，逗乐；使发笑", ex: ""},
+  {en: "attach", phonetic: "", zh: "v. 附上，系上(to)；连接，使依恋", ex: ""},
+  {en: "typical", phonetic: "", zh: "adj. 特有的，典型的；代表性的", ex: ""},
+  {en: "negative", phonetic: "", zh: "adj. 消极的，负面的；否定的；〔结果〕阴性的", ex: ""},
+  {en: "species", phonetic: "", zh: "n. 物种，种类；（单复数形式相同）", ex: ""},
+  {en: "occasion", phonetic: "", zh: "n. 场合，时机；特殊事件", ex: ""},
+  {en: "cautious", phonetic: "", zh: "adj. 谨慎的，小心的；慎重的", ex: ""},
+  {en: "engage", phonetic: "", zh: "v. 从事(in)，参与；订婚，订约", ex: ""},
+  {en: "expose", phonetic: "", zh: "v. 揭露，暴露(to)；使暴露于危险或不利条件中", ex: ""},
+  {en: "political", phonetic: "", zh: "adj.政治的", ex: ""},
+  {en: "convenient", phonetic: "", zh: "adj.方便的；便利的", ex: ""},
+  {en: "assess", phonetic: "", zh: "v.评定，评估", ex: ""},
+  {en: "astonish", phonetic: "", zh: "v.使惊讶，使吃惊", ex: ""},
+  {en: "guarantee", phonetic: "", zh: "v.保证；n.保证，担保", ex: ""},
+  {en: "decline", phonetic: "", zh: "v.下降，衰退，拒绝；n.衰落，下降", ex: ""},
+  {en: "background", phonetic: "", zh: "n.背景，出身背景；学历；经历", ex: ""},
+  {en: "mysterious", phonetic: "", zh: "adj.神秘的，不可思议的", ex: ""},
+  {en: "block", phonetic: "", zh: "n.街区；（方形或长方形）大块；立方体；长方体；大楼；v.阻塞；阻碍", ex: ""},
+  {en: "emergency", phonetic: "", zh: "n.突发事件，紧急情况", ex: ""},
+  {en: "sink", phonetic: "", zh: "v.下沉(into)，沉没；倒下；坐下", ex: ""},
+  {en: "abandon", phonetic: "", zh: "v.放弃，抛弃；遗弃", ex: ""},
+  {en: "adjust", phonetic: "", zh: "v.调节，调整，使适应(to)", ex: ""},
+  {en: "capital", phonetic: "", zh: "n.首都，资本；adj.大写的，资本的", ex: ""},
+  {en: "charm", phonetic: "", zh: "n.魅力，吸引力", ex: ""},
+  {en: "evaluate", phonetic: "", zh: "v.评价，评估", ex: ""},
+  {en: "exploit", phonetic: "", zh: "v.利用，开发；剥削", ex: ""},
+  {en: "poison", phonetic: "", zh: "v.毒害； n.毒药，毒物", ex: ""},
+  {en: "migrate", phonetic: "", zh: "v.迁移，迁徙", ex: ""},
+  {en: "current", phonetic: "", zh: "adj.现在的，当前的 n.水流；潮流；气流；电流；思潮", ex: ""},
+  {en: "combine", phonetic: "", zh: "v.结合(with)，联合", ex: ""},
+  {en: "sweep", phonetic: "", zh: "v.打扫，清扫；席卷，横扫", ex: ""},
+  {en: "trade", phonetic: "", zh: "n.贸易，交易；行业 v. 做生意，从事贸易；营业，营运", ex: ""},
+  {en: "appointment", phonetic: "", zh: "n.约会，预约；任命", ex: ""},
+  {en: "guilty", phonetic: "", zh: "adj.内疚的(of)，有罪的；感到罪恶的", ex: ""},
+  {en: "moral", phonetic: "", zh: "adj.道德的；品行端正的", ex: ""},
+  {en: "wander", phonetic: "", zh: "v.漫步，闲逛；走神，心不在焉", ex: ""},
+  {en: "charity", phonetic: "", zh: "n.慈善，慈善机构；施舍", ex: ""},
+  {en: "jog", phonetic: "", zh: "v.& n. 慢跑", ex: ""},
+  {en: "ensure", phonetic: "", zh: "v.确保，保证", ex: ""},
+  {en: "poverty", phonetic: "", zh: "n.贫困;贫穷", ex: ""},
+  {en: "precise", phonetic: "", zh: "adj.精确的;准确的", ex: ""},
+  {en: "conservation", phonetic: "", zh: "n.保护，保存；自然保护", ex: ""},
+  {en: "consult", phonetic: "", zh: "v.咨询，请教；商量", ex: ""},
+  {en: "crime", phonetic: "", zh: "n.罪行；犯罪", ex: ""},
+  {en: "complex", phonetic: "", zh: "adj. 复杂的；难懂的；费解的； n. （类型相似的）建筑群", ex: ""},
+  {en: "forbid", phonetic: "", zh: "v.禁止；不允许", ex: ""},
+  {en: "federal", phonetic: "", zh: "adj.联邦的；联邦政府的", ex: ""},
+  {en: "gap", phonetic: "", zh: "n. 缺口，间隙；差距，分歧", ex: ""},
+  {en: "apparent", phonetic: "", zh: "adj.明显的，，显而易见的", ex: ""},
+  {en: "unexpected", phonetic: "", zh: "adj.想不到的，意外的", ex: ""},
+  {en: "unwilling", phonetic: "", zh: "adj.不愿意的", ex: ""},
+  {en: "habitat", phonetic: "", zh: "n.栖息地，产地", ex: ""},
+  {en: "retire", phonetic: "", zh: "v.退休；n.退休", ex: ""},
+  {en: "defend", phonetic: "", zh: "v.保卫，辩护", ex: ""},
+  {en: "withdraw", phonetic: "", zh: "v. 撤退，撤回；取款", ex: ""},
+  {en: "participate", phonetic: "", zh: "v.参加，参与(in)", ex: ""},
+  {en: "enable", phonetic: "", zh: "v.使能够; 使能够，使成为可能", ex: ""},
+  {en: "accompany", phonetic: "", zh: "v. 陪伴； 伴随；与…同时发生；（尤指用钢琴）为…伴奏", ex: ""},
+  {en: "chief", phonetic: "", zh: "adj. 主要的，首要的；(用于职位头衔)主管的，首席的 n. 首领，领导", ex: ""},
+  {en: "explode", phonetic: "", zh: "v.爆炸；爆发", ex: ""},
+  {en: "precious", phonetic: "", zh: "adj.珍贵的；宝贵的", ex: ""},
+  {en: "register", phonetic: "", zh: "v.注册，登记；记录；流露出，显得，表达出", ex: ""},
+  {en: "remark", phonetic: "", zh: "v.评论，说起；n.评论，谈论", ex: ""},
+  {en: "curiosity", phonetic: "", zh: "n.好奇心；求知欲", ex: ""},
+  {en: "theory", phonetic: "", zh: "n.理论；学说", ex: ""},
+  {en: "thick", phonetic: "", zh: "adj.厚的；浓的", ex: ""},
+  {en: "affordable", phonetic: "", zh: "adj.支付得起的；负担得起的", ex: ""},
+  {en: "atmosphere", phonetic: "", zh: "n.大气，大气层；氛围", ex: ""},
+  {en: "household", phonetic: "", zh: "n.家庭；家庭成员", ex: ""},
+  {en: "humor", phonetic: "", zh: "n.幽默；幽默感", ex: ""},
+  {en: "whisper", phonetic: "", zh: "v.耳语，私语；低声说话", ex: ""},
+  {en: "wipe", phonetic: "", zh: "v.擦，擦拭；消除，抹去 n. 擦，拭；湿抹布；湿巾", ex: ""},
+  {en: "optimistic", phonetic: "", zh: "adj.乐观的；乐观主义的", ex: ""},
+  {en: "significant", phonetic: "", zh: "adj.重要的；显著的；有意义的；意味深远的", ex: ""},
+  {en: "region", phonetic: "", zh: "n.地区，范围", ex: ""},
+  {en: "addiction", phonetic: "", zh: "n.上瘾，成瘾(to)", ex: ""},
+  {en: "facility", phonetic: "", zh: "n.设施；设备", ex: ""},
+  {en: "recall", phonetic: "", zh: "v.回忆，回想起；召回", ex: ""},
+  {en: "remote", phonetic: "", zh: "adj.偏远的；远程的；遥远的", ex: ""},
+  {en: "resist", phonetic: "", zh: "v.抵制，抵抗", ex: ""},
+  {en: "tax", phonetic: "", zh: "n.税；税款", ex: ""},
+  {en: "fascinate", phonetic: "", zh: "v.使入迷；吸引", ex: ""},
+  {en: "ambition", phonetic: "", zh: "n.雄心；志向", ex: ""},
+  {en: "appeal", phonetic: "", zh: "n.呼吁；吸引力；v.吸引，呼吁(to)", ex: ""},
+  {en: "associate", phonetic: "", zh: "v.联系，关联(with)", ex: ""},
+  {en: "declare", phonetic: "", zh: "v.声明；宣布", ex: ""},
+  {en: "minor", phonetic: "", zh: "adj.较小的，次要的，轻微的；n.未成年人", ex: ""},
+  {en: "severe", phonetic: "", zh: "adj.严重的；严厉的", ex: ""},
+  {en: "slip", phonetic: "", zh: "v.滑倒，溜走；迅速放置；悄悄塞；偷偷放；（迅速且容易地）穿上，脱下", ex: ""},
+  {en: "academic", phonetic: "", zh: "adj.学业的，学术的；教学的；理论的n.高等院校教师；高校科研人员", ex: ""},
+  {en: "pile", phonetic: "", zh: "n.堆，大量", ex: ""},
+  {en: "pirate", phonetic: "", zh: "n.海盗，盗版者", ex: ""},
+  {en: "chain", phonetic: "", zh: "n.链条；一连串，一系列", ex: ""},
+  {en: "essential", phonetic: "", zh: "adj.本质的；必要的", ex: ""},
+  {en: "psychology", phonetic: "", zh: "n.心理，心理学", ex: ""},
+  {en: "reserve", phonetic: "", zh: "v.预定，保留；n.自然保护区；储备（量）；内向，内敛", ex: ""},
+  {en: "resort", phonetic: "", zh: "n.(度假）胜地", ex: ""},
+  {en: "consist", phonetic: "", zh: "v.由…组成(of/ in)", ex: ""},
+  {en: "contest", phonetic: "", zh: "n. 竞赛；争论v.竞赛；争夺", ex: ""},
+  {en: "command", phonetic: "", zh: "v.命令，控制 n.命令；掌握", ex: ""},
+  {en: "comprehension", phonetic: "", zh: "n.理解；理解力", ex: ""},
+  {en: "tough", phonetic: "", zh: "adj.艰难的，棘手的；坚强的；严厉的，无情的", ex: ""},
+  {en: "trend", phonetic: "", zh: "n.趋势；潮流v.倾向于", ex: ""},
+  {en: "assignment", phonetic: "", zh: "n.分配；任务；作业", ex: ""},
+  {en: "assistant", phonetic: "", zh: "n.助手；助理", ex: ""},
+  {en: "bargain", phonetic: "", zh: "n.便宜货；交易v.讨价还价；协商", ex: ""},
+  {en: "destination", phonetic: "", zh: "n.目的地；终点", ex: ""},
+  {en: "adopt", phonetic: "", zh: "v.采用，采纳；收养，领养", ex: ""},
+  {en: "cheat", phonetic: "", zh: "n.骗子；作弊行为；v.欺骗；作弊", ex: ""},
+  {en: "cheque", phonetic: "", zh: "n.支票", ex: ""},
+  {en: "preserve", phonetic: "", zh: "v.保护，保存，保留 n.（某人或群体活动、工作等的）专门领域", ex: ""},
+  {en: "propose", phonetic: "", zh: "v.计划，提议，建议，求婚", ex: ""},
+  {en: "manufacture", phonetic: "", zh: "n.制造，生产；制造业v.制造，生产", ex: ""},
+  {en: "crisis", phonetic: "", zh: "n.危机，紧要关头", ex: ""},
+  {en: "confirm", phonetic: "", zh: "v.确定，证实", ex: ""},
+  {en: "foundation", phonetic: "", zh: "n.基金会，基础，根基", ex: ""},
+  {en: "appropriate", phonetic: "", zh: "adj.适当的，恰当的", ex: ""},
+  {en: "approve", phonetic: "", zh: "v.赞同，同意(of)；批准", ex: ""},
+  {en: "astronaut", phonetic: "", zh: "n.宇航员，太空人", ex: ""},
+  {en: "grant", phonetic: "", zh: "v.授予，同意，批准", ex: ""},
+  {en: "routine", phonetic: "", zh: "n.例行公事，常规；adj.常规的，例行的", ex: ""},
+  {en: "impractical", phonetic: "", zh: "adj.不切实际的，不实用的", ex: ""},
+  {en: "distinguish", phonetic: "", zh: "v.区别，辨别(from)", ex: ""},
+  {en: "vital", phonetic: "", zh: "adj.至关重要的，生死攸关的", ex: ""},
+  {en: "absence", phonetic: "", zh: "n.缺乏，缺席", ex: ""},
+  {en: "peak", phonetic: "", zh: "n.山峰，顶端，顶点", ex: ""},
+  {en: "temporary", phonetic: "", zh: "adj.暂时的，临时的", ex: ""},
+  {en: "architect", phonetic: "", zh: "n.建筑师", ex: ""},
+  {en: "universal", phonetic: "", zh: "adj.普遍的，全世界的，通用的", ex: ""},
+  {en: "grasp", phonetic: "", zh: "v.抓紧；抓牢；理解；领会 n.紧抓，紧握；理解（力）；领会；能力所及", ex: ""},
+  {en: "decrease", phonetic: "", zh: "v.&n. 降低，减少", ex: ""},
+  {en: "beneficial", phonetic: "", zh: "adj.有益的,有利的", ex: ""},
+  {en: "define", phonetic: "", zh: "v.定义，明确", ex: ""},
+  {en: "vast", phonetic: "", zh: "adj.广阔的，巨大的", ex: ""},
+  {en: "witness", phonetic: "", zh: "v.目击；n.目击者，证人", ex: ""},
+  {en: "wrap", phonetic: "", zh: "v.包裹，覆盖", ex: ""},
+  {en: "candidate", phonetic: "", zh: "n.候选人，应试者", ex: ""},
+  {en: "affair", phonetic: "", zh: "n.公共事务，政治事务；事件，事情；风流韵事", ex: ""},
+  {en: "acquire", phonetic: "", zh: "v.获得，取得；购得", ex: ""},
+  {en: "certificate", phonetic: "", zh: "n.证书，证明", ex: ""},
+  {en: "champion", phonetic: "", zh: "n.冠军；v.支付，拥护", ex: ""},
+  {en: "estimate", phonetic: "", zh: "v.估计，估算", ex: ""},
+  {en: "exhausted", phonetic: "", zh: "adj.精疲力竭的；耗尽的，枯竭的", ex: ""},
+  {en: "refresh", phonetic: "", zh: "v.使恢复精力，使凉爽；刷新", ex: ""},
+  {en: "contract", phonetic: "", zh: "n.合同；v.订合同；收缩；感染（疾病），得（病）", ex: ""},
+  {en: "critical", phonetic: "", zh: "adj.批评的；关键的，决定性的；危急的", ex: ""},
+  {en: "civil", phonetic: "", zh: "adj.国民的，平民的；国家的，政府的（非宗教或军事的）；民事的（非刑事的）；有礼貌的，客气的", ex: ""},
+  {en: "compose", phonetic: "", zh: "v.组成，构成；创作（音乐、文学等）", ex: ""},
+  {en: "splendid", phonetic: "", zh: "adj.极好的，壮丽的", ex: ""},
+  {en: "strike", phonetic: "", zh: "v.打，击；侵袭，爆发； 突然想到，一下子想起，猛地意识到；罢工 n.罢工；袭击；（尤指）空袭；击；打", ex: ""},
+  {en: "threaten", phonetic: "", zh: "v.威胁，恐吓", ex: ""},
+  {en: "tragedy", phonetic: "", zh: "n.悲剧；悲惨事件", ex: ""},
+  {en: "transform", phonetic: "", zh: "v.转换，变形", ex: ""},
+  {en: "trial", phonetic: "", zh: "n.试验；审讯，审判", ex: ""},
+  {en: "fantasy", phonetic: "", zh: "n.幻想，奇幻", ex: ""},
+  {en: "fetch", phonetic: "", zh: "v.取来，拿来", ex: ""},
+  {en: "frequently", phonetic: "", zh: "adv.频繁地，经常地", ex: ""},
+  {en: "glance", phonetic: "", zh: "v. 瞥一眼；匆匆一看；扫视；n.一瞥，一看", ex: ""},
+  {en: "assume", phonetic: "", zh: "v.假设，假定；承担，采取", ex: ""},
+  {en: "uncertain", phonetic: "", zh: "adj.不确定的；无把握的；难预料的", ex: ""},
+  {en: "urban", phonetic: "", zh: "adj.城市的，都市的", ex: ""},
+  {en: "harbour", phonetic: "", zh: "n.港口 v.窝藏，庇护（罪犯等）; 怀有，心怀（尤指反面感情或想法）", ex: ""},
+  {en: "harmony", phonetic: "", zh: "n.和谐;协调", ex: ""},
+  {en: "identify", phonetic: "", zh: "v.识别，鉴定；找到，发现", ex: ""},
+  {en: "impact", phonetic: "", zh: "n.影响；冲击", ex: ""},
+  {en: "distinct", phonetic: "", zh: "adj.不同的；明显的，显著的", ex: ""},
+  {en: "scratch", phonetic: "", zh: "v.抓；搔；划伤", ex: ""},
+  {en: "burst", phonetic: "", zh: "v.爆发；爆裂；突然发生；突然出现", ex: ""},
+  {en: "cancel", phonetic: "", zh: "v.取消，撤销", ex: ""},
+  {en: "skip", phonetic: "", zh: "v.跳过，略过；蹦蹦跳跳地走；悄悄溜走；突然离开", ex: ""},
+  {en: "pedestrian", phonetic: "", zh: "n.行人，步行者", ex: ""},
+  {en: "peer", phonetic: "", zh: "n.同辈人，同辈；v.凝视，仔细看", ex: ""},
+  {en: "casual", phonetic: "", zh: "adj.漫不经心的，不在乎的；非正式的，随便的；偶然的，碰巧的；感情不深的，疏远的", ex: ""},
+  {en: "erupt", phonetic: "", zh: "v.喷发；爆发", ex: ""},
+  {en: "principle", phonetic: "", zh: "n.原则，原理", ex: ""},
+  {en: "loose", phonetic: "", zh: "adj.宽松的，松散的； 疏松的；不结实的，不坚固的；不严谨的，不严密的", ex: ""},
+  {en: "correspond", phonetic: "", zh: "v.(与…)通信; 类似于，相当于；相一致，符合", ex: ""},
+  {en: "advocate", phonetic: "", zh: "v. n. v.提倡，支持 n.支持者，提倡者", ex: ""},
+  {en: "ashamed", phonetic: "", zh: "adj.感到羞耻的，感到惭愧的(of)", ex: ""},
+  {en: "automatic", phonetic: "", zh: "adj.自动的；无意识的", ex: ""},
+  {en: "decorate", phonetic: "", zh: "v.装饰，布置", ex: ""},
+  {en: "rough", phonetic: "", zh: "adj.粗糙的，不平滑的；不确切的，粗略的，大致的；粗暴的，粗野的，猛烈的", ex: ""},
+  {en: "honorable", phonetic: "", zh: "adj.可敬的，值得钦佩的；品德高尚的，体面的", ex: ""},
+  {en: "illegal", phonetic: "", zh: "adj.非法的，违法的", ex: ""},
+  {en: "negotiate", phonetic: "", zh: "v.协商，谈判", ex: ""},
+  {en: "vivid", phonetic: "", zh: "adj.生动的，清晰的，逼真的；鲜明的，耀眼的，鲜艳的", ex: ""},
+  {en: "scan", phonetic: "", zh: "v.细看，察看，审视，端详； 粗略地读，浏览，翻阅；（用扫描设备）扫描（图像或文件）", ex: ""},
+  {en: "sculpture", phonetic: "", zh: "n.雕塑，雕像", ex: ""},
+  {en: "selfish", phonetic: "", zh: "adj.自私的，利己的", ex: ""},
+  {en: "burden", phonetic: "", zh: "n.负担；v.使...负重，使......担忧", ex: ""},
+  {en: "absolute", phonetic: "", zh: "adj.绝对的，完全的", ex: ""},
+  {en: "accomplish", phonetic: "", zh: "v.实现，完成，达到", ex: ""},
+  {en: "accuse", phonetic: "", zh: "v.控告；指控；指责", ex: ""},
+  {en: "administration", phonetic: "", zh: "n.管理，行政；政府，行政机关", ex: ""},
+  {en: "perception", phonetic: "", zh: "n.认识﹐观念,看法; 感知；洞察力，理解能力", ex: ""},
+  {en: "radiation", phonetic: "", zh: "n.辐射，放射；辐射物", ex: ""},
+  {en: "reject", phonetic: "", zh: "v.拒绝，驳回；排斥", ex: ""},
+  {en: "mild", phonetic: "", zh: "adj.轻微的，温和的；和缓的", ex: ""},
+  {en: "symptom", phonetic: "", zh: "n.症状；征兆", ex: ""},
+  {en: "treasure", phonetic: "", zh: "n.财富，宝藏；v.珍藏,珍惜﹐珍视", ex: ""},
+  {en: "tuition", phonetic: "", zh: "n.学费；〔尤指对小组的〕教学﹐讲课", ex: ""},
+  {en: "foster", phonetic: "", zh: "v.培养，促进，助长；鼓励；寄养，代养adj.收养的", ex: ""},
+  {en: "freezing", phonetic: "", zh: "adj.冰冻的，极冷的", ex: ""},
+  {en: "annual", phonetic: "", zh: "adj.每年的，年度的", ex: ""},
+  {en: "antique", phonetic: "", zh: "adj.古老的，古董的；n.古董，古物", ex: ""},
+  {en: "arise", phonetic: "", zh: "v.出现，发生；起床﹔起立﹔起身", ex: ""},
+  {en: "unemployment", phonetic: "", zh: "n.失业；失业人数", ex: ""},
+  {en: "gravity", phonetic: "", zh: "n.重力，地心引力；〔局势的〕严重性", ex: ""},
+  {en: "rural", phonetic: "", zh: "adj.农村的，乡村的", ex: ""},
+  {en: "scare", phonetic: "", zh: "v.使惊吓，吓唬", ex: ""},
+  {en: "murder", phonetic: "", zh: "(n.) - 谋杀，凶杀；(v.) - 谋杀，杀害", ex: ""},
+  {en: "horizon", phonetic: "", zh: "地平线 （pl.) （欲望、知识或兴趣的）范围，眼界", ex: ""},
+  {en: "noble", phonetic: "", zh: "(adj.) - 高贵的，贵族的", ex: ""},
+  {en: "desperate", phonetic: "", zh: "(adj.) - 绝望的；不顾一切的，孤注一掷的；非常需要…的﹐极其需要…的", ex: ""},
+  {en: "weaken", phonetic: "", zh: "(v.) - 使变弱，削弱；减弱", ex: ""},
+  {en: "seize", phonetic: "", zh: "(v.) - 抓住，夺取；强占，占领", ex: ""},
+  {en: "acknowledge", phonetic: "", zh: "(v.) - 承认；认可；感谢", ex: ""},
+  {en: "payment", phonetic: "", zh: "(n.) - 支付，付款；报酬，偿还", ex: ""},
+  {en: "priority", phonetic: "", zh: "(n.) - 优先权，优先顺序；重要性", ex: ""},
+  {en: "procedure", phonetic: "", zh: "n.程序，步骤", ex: ""},
+  {en: "quote", phonetic: "", zh: "n.引用；v.引述，引用；举例说明", ex: ""},
+  {en: "luxury", phonetic: "", zh: "n.豪华，奢侈", ex: ""},
+  {en: "contemporary", phonetic: "", zh: "adj.当代的，现在的", ex: ""},
+  {en: "cooperate", phonetic: "", zh: "v.合作，协作", ex: ""},
+  {en: "classify", phonetic: "", zh: "v.分类，归类", ex: ""},
+  {en: "tight", phonetic: "", zh: "adj.紧的，紧密的；〔控制〕严格的﹐严密的 adv.紧紧地﹐牢牢地", ex: ""},
+  {en: "tropical", phonetic: "", zh: "adj.热带的", ex: ""},
+  {en: "fierce", phonetic: "", zh: "adj.激烈的，猛烈的，凶猛的", ex: ""},
+  {en: "flexible", phonetic: "", zh: "adj.灵活的，可弯曲的，适应性强的", ex: ""},
+  {en: "fortunate", phonetic: "", zh: "adj.幸运的", ex: ""},
+  {en: "giant", phonetic: "", zh: "adj.巨大的 n.行业巨头，大公司；巨人，巨兽；伟人﹐卓越人物", ex: ""},
+  {en: "aggressive", phonetic: "", zh: "adj.好斗的；积极的，有进取心的", ex: ""},
+  {en: "anniversary", phonetic: "", zh: "n.周年纪念日", ex: ""},
+  {en: "undoubtedly", phonetic: "", zh: "adv.无疑地，确信地", ex: ""},
+  {en: "deed", phonetic: "", zh: "n.行为；事迹，功绩", ex: ""},
+  {en: "barely", phonetic: "", zh: "adv.几乎不；勉强才能够；仅仅", ex: ""},
+  {en: "rival", phonetic: "", zh: "n.对手，竞争者；(v.) - 与...竞争，匹敌", ex: ""},
+  {en: "salary", phonetic: "", zh: "n.薪水，工资", ex: ""},
+  {en: "hurricane", phonetic: "", zh: "n.飓风", ex: ""},
+  {en: "demonstrate", phonetic: "", zh: "v.证明；演示；示威", ex: ""},
+  {en: "beneath", phonetic: "", zh: "prep.在…之下", ex: ""},
+  {en: "brilliant", phonetic: "", zh: "adj.〔光线〕明亮的；〔色彩〕艳丽的；绝顶聪明的﹐才华横溢的；卓越的，杰出的", ex: ""},
+  {en: "shortcoming", phonetic: "", zh: "n.缺点，不足", ex: ""},
+  {en: "optional", phonetic: "", zh: "adj.可选择的，非强制的", ex: ""},
+  {en: "paradise", phonetic: "", zh: "n.天堂，乐园", ex: ""},
+  {en: "emphasis", phonetic: "", zh: "n.强调(on)，重点", ex: ""},
+  {en: "calculate", phonetic: "", zh: "v.计算，估算", ex: ""},
+  {en: "permanent", phonetic: "", zh: "adj.永久的；持久地", ex: ""},
+  {en: "capture", phonetic: "", zh: "v.捕获；占领；捕捉（影像或声音）", ex: ""},
+  {en: "justice", phonetic: "", zh: "n.正义", ex: ""},
+  {en: "keen", phonetic: "", zh: "adj.热衷的，渴望的；敏锐的", ex: ""},
+  {en: "pure", phonetic: "", zh: "adj.纯净的，纯洁的", ex: ""},
+  {en: "pursue", phonetic: "", zh: "v.追求，追赶", ex: ""},
+  {en: "reform", phonetic: "", zh: "v.改革；n.改革", ex: ""},
+  {en: "legend", phonetic: "", zh: "n.传奇，传说", ex: ""},
+  {en: "clarify", phonetic: "", zh: "v.阐明，澄清", ex: ""},
+  {en: "subordinate", phonetic: "", zh: "adj.从属的，次要的 v.使从属于 n.部下，下级", ex: ""},
+  {en: "swallow", phonetic: "", zh: "v.吞下 n.燕子；吞，咽", ex: ""},
+  {en: "transfer", phonetic: "", zh: "v.& n.搬运,迁移;转移（地方）﹔调动（工作）;转乘", ex: ""},
+  {en: "trigger", phonetic: "", zh: "v.启动；使爆炸；引发，激发，触发 n.〔枪的〕扳机", ex: ""},
+  {en: "fasten", phonetic: "", zh: "v.扣牢,系牢﹐缚紧,把〔拉链〕拉好 ;使牢固﹐使固定; 握住﹔抓牢﹔咬住", ex: ""},
+  {en: "fulfill", phonetic: "", zh: "v.履行，实现；使有成就感，使满足", ex: ""},
+  {en: "arrest", phonetic: "", zh: "v.逮捕，拘留 n.逮捕,拘捕; 停止,中止", ex: ""},
+  {en: "unbelievable", phonetic: "", zh: "adj.难以置信的", ex: ""},
+  {en: "unconscious", phonetic: "", zh: "adj.无知觉(意识)的，昏迷的", ex: ""},
+  {en: "unforgettable", phonetic: "", zh: "adj.难忘的", ex: ""},
+  {en: "valid", phonetic: "", zh: "adj.有效的", ex: ""},
+  {en: "deadline", phonetic: "", zh: "n.截止时间，最后期限", ex: ""},
+  {en: "restore", phonetic: "", zh: "v.修复，恢复，复原", ex: ""},
+  {en: "reveal", phonetic: "", zh: "v.透露，揭露", ex: ""},
+  {en: "immigrant", phonetic: "", zh: "n.移民", ex: ""},
+  {en: "opponent", phonetic: "", zh: "n.对手，反对者", ex: ""},
+  {en: "shrink", phonetic: "", zh: "v.收缩，缩小", ex: ""},
+  {en: "skeptical", phonetic: "", zh: "adj.感到怀疑的", ex: ""},
+  {en: "abstract", phonetic: "", zh: "adj.抽象的 n.〔演讲、文章等的〕摘要﹐概要 v.抽取﹐提取﹔使分离", ex: ""},
+  {en: "abuse", phonetic: "", zh: "v&n.滥用;虐待；辱骂", ex: ""},
+  {en: "accumulate", phonetic: "", zh: "v.积累", ex: ""},
+  {en: "accustom", phonetic: "", zh: "v.使习惯(to)", ex: ""},
+  {en: "pesticide", phonetic: "", zh: "n.杀虫剂", ex: ""},
+  {en: "capability", phonetic: "", zh: "n.能力", ex: ""},
+  {en: "cater", phonetic: "", zh: "v.（+for/to）为…提供服务，满足…的需要；接待；将…考虑进去，考虑到", ex: ""},
+  {en: "fancy", phonetic: "", zh: "v.想象，喜欢 n.想象的事物；想象（力）；想要，爱好", ex: ""},
+  {en: "polish", phonetic: "", zh: "n. 擦光剂；上光剂；亮光剂 v.擦光，磨光，抛光；润色，修改", ex: ""},
+  {en: "portable", phonetic: "", zh: "adj.手提式的", ex: ""},
+  {en: "protest", phonetic: "", zh: "v.抗议(against)", ex: ""},
+  {en: "stimulus", phonetic: "", zh: "n.刺激；刺激物", ex: ""},
+  {en: "summarize", phonetic: "", zh: "v.概括，总结", ex: ""},
+  {en: "superior", phonetic: "", zh: "adj.（在品质上）更好的,占优势的,更胜一筹的；（在级别、重要性或职位上）更高的 n. 级别（或地位、职位）更高的人,上级,上司", ex: ""},
+  {en: "surgery", phonetic: "", zh: "n.外科手术", ex: ""},
+  {en: "thoroughly", phonetic: "", zh: "adv.彻底地；极其", ex: ""},
+  {en: "trail", phonetic: "", zh: "n.小径;痕迹", ex: ""},
+  {en: "tremble", phonetic: "", zh: "v.&n.（因紧张、激动、惊慌等）颤抖，哆嗦，抖动，战栗", ex: ""},
+  {en: "format", phonetic: "", zh: "n.版式,格式,形式 v.格式化(磁盘）", ex: ""},
+  {en: "fundamental", phonetic: "", zh: "adj. 十分重大的，根本的 n.基本原则", ex: ""},
+  {en: "anonymous", phonetic: "", zh: "adj.匿名的", ex: ""},
+  {en: "appetite", phonetic: "", zh: "n.食欲，胃口；强烈欲望，渴望", ex: ""},
+  {en: "arouse", phonetic: "", zh: "v. 激起，引起（感情、态度）", ex: ""},
+  {en: "awful", phonetic: "", zh: "adj. 很坏的，极讨厌的，糟糕的； 非常的，很多的", ex: ""},
+  {en: "vain", phonetic: "", zh: "adj.徒劳的(in ~ 徒劳无功)", ex: ""},
+  {en: "restless", phonetic: "", zh: "adj.坐立不安的，不耐烦的；坐立不安的，不安宁的；难以入睡的，辗转反侧的", ex: ""},
+  {en: "reverse", phonetic: "", zh: "v.颠倒，反转；adj.相反的 n.相反的情况（或事物）;背面，反面", ex: ""},
+  {en: "moderate", phonetic: "", zh: "adj.适度的，中等的；温和的，不激烈的", ex: ""},
+  {en: "offence", phonetic: "", zh: "n.冒犯；犯罪", ex: ""},
+  {en: "delicate", phonetic: "", zh: "adj.易碎的；精细的，精美的；纤弱的", ex: ""},
+  {en: "wag", phonetic: "", zh: "v.(狗)摇摆(尾巴) n.摇摆", ex: ""},
+  {en: "breakthrough", phonetic: "", zh: "n.重大进展；突破 adj.突破性的", ex: ""},
+  {en: "reluctant", phonetic: "", zh: "adj.不情愿的，勉强的", ex: ""},
+  {en: "accent", phonetic: "", zh: "n.口音；重音", ex: ""},
+  {en: "adequate", phonetic: "", zh: "adj.足够的；合格的；合乎需要的", ex: ""},
+  {en: "pavement", phonetic: "", zh: "n.人行道；石板铺的地面", ex: ""},
+  {en: "prejudice", phonetic: "", zh: "n.偏见；成见", ex: ""},
+  {en: "prosperity", phonetic: "", zh: "n.繁荣，兴旺", ex: ""},
+  {en: "resemble", phonetic: "", zh: "v.与…相似", ex: ""},
+  {en: "resolution", phonetic: "", zh: "n.解决；解决方案；决心，决定；清晰度，分辨率", ex: ""},
+  {en: "mature", phonetic: "", zh: "adj.成熟的发酵成熟的﹐已酿成的； v.变成熟；（使）酿成﹔（使）酿熟", ex: ""},
+  {en: "latter", phonetic: "", zh: "adj.后者的", ex: ""},
+  {en: "lean", phonetic: "", zh: "v.倚，倾斜 adj.苗条的﹐瘦而健美的", ex: ""},
+  {en: "compound", phonetic: "", zh: "n.化合物；复合物", ex: ""},
+  {en: "tolerate", phonetic: "", zh: "v.容忍，忍受", ex: ""},
+  {en: "transmission", phonetic: "", zh: "n.传输；传播", ex: ""},
+  {en: "approximately", phonetic: "", zh: "adv.大约地，近似地", ex: ""},
+  {en: "artificial", phonetic: "", zh: "adj.人造的,人工的", ex: ""},
+  {en: "athletic", phonetic: "", zh: "adj.运动的，健壮的", ex: ""},
+  {en: "awkward", phonetic: "", zh: "adj.令人尴尬的﹐使人难堪的；紧张的，不舒适的；难办的，难用的﹐不好操作的，难应付的:笨拙的", ex: ""},
+  {en: "damp", phonetic: "", zh: "adj.潮湿的", ex: ""},
+  {en: "dash", phonetic: "", zh: "v.猛冲，疾跑；猛掷﹐猛击 n.〔添加物质的〕少许﹐少量; 猛冲，疾跑", ex: ""},
+  {en: "restrict", phonetic: "", zh: "v.限制，约束", ex: ""},
+  {en: "sacrifice", phonetic: "", zh: "v.牺牲(for)；n.祭品", ex: ""},
+  {en: "minimize", phonetic: "", zh: "v.使减(缩)小到最低;使显得不重要﹐轻视", ex: ""},
+  {en: "miracle", phonetic: "", zh: "n.奇迹;神迹", ex: ""},
+  {en: "multiple", phonetic: "", zh: "adj.多种的；数量多的", ex: ""},
+  {en: "neglect", phonetic: "", zh: "v.&n. 忽视，忽略", ex: ""},
+  {en: "notorious", phonetic: "", zh: "adj.臭名昭著的，声名狼藉的", ex: ""},
+  {en: "degrade", phonetic: "", zh: "v.降解；使情况恶化；贬低", ex: ""},
+  {en: "depart", phonetic: "", zh: "v.离开；出发，动身", ex: ""},
+  {en: "accelerate", phonetic: "", zh: "v.加速", ex: ""},
+  {en: "adore", phonetic: "", zh: "v.爱慕，崇拜", ex: ""},
+  {en: "perspective", phonetic: "", zh: "n.〔思考问题的〕角度﹐观点﹐想法 ;景观，远景；透视（画）法﹔透视效果", ex: ""},
+  {en: "category", phonetic: "", zh: "n.种类;分类", ex: ""},
+  {en: "exclude", phonetic: "", zh: "v.排除；拒绝，阻止；排除…的可能性;对…不予考虑", ex: ""},
+  {en: "pregnant", phonetic: "", zh: "adj.怀孕的", ex: ""},
+  {en: "random", phonetic: "", zh: "adj.随机的 (at ~ 随机地)", ex: ""},
+  {en: "rebel", phonetic: "", zh: "v.造反；n.造反者", ex: ""},
+  {en: "leak", phonetic: "", zh: "v.渗出，泄露；泄露，透露（秘密信息）", ex: ""},
+  {en: "starve", phonetic: "", zh: "v.（使）挨饿，饿死", ex: ""},
+  {en: "sting", phonetic: "", zh: "v.刺，蜇，叮；（使）感觉刺痛，感觉灼痛 v.(言谈)刺痛，刺伤，惹恼 n.刺伤;叮伤;蜇痛", ex: ""},
+  {en: "sustainable", phonetic: "", zh: "adj.可持续的；(自然资源)可持续的，不破坏环境的", ex: ""},
+  {en: "temptation", phonetic: "", zh: "n.引诱，诱惑；诱惑物，诱因", ex: ""},
+  {en: "tiresome", phonetic: "", zh: "adj.令人厌倦的；讨厌的，烦人的", ex: ""},
+  {en: "tourism", phonetic: "", zh: "n.旅游业", ex: ""},
+  {en: "transition", phonetic: "", zh: "n.过渡，转变 v.（使）过渡，转变，变迁", ex: ""},
+  {en: "allocate", phonetic: "", zh: "v.分配", ex: ""},
+  {en: "angle", phonetic: "", zh: "n.角度; 观点,立场 v.（使）朝向；（使）转向", ex: ""},
+  {en: "aptitude", phonetic: "", zh: "n.天资；天生的才能；天赋", ex: ""},
+  {en: "assertive", phonetic: "", zh: "adj.观点明确的；坚决主张的", ex: ""},
+  {en: "attribute", phonetic: "", zh: "v. 把…归因于；认为…是由于;属性,性质,特征", ex: ""},
+  {en: "decisive", phonetic: "", zh: "adj.决定性的,关键的；坚决的，果断的", ex: ""},
+  {en: "retain", phonetic: "", zh: "v.保持，保留", ex: ""},
+  {en: "retreat", phonetic: "", zh: "n.减少，撤退；僻静处；隐居处 v.撤退", ex: ""},
+  {en: "miserable", phonetic: "", zh: "adj.悲惨的；苦恼的，痛苦的；(天气)阴郁的，令人苦恼的；(地方、形势)令人难受的，令人抑郁的", ex: ""},
+  {en: "illusion", phonetic: "", zh: "n.错觉；错误的观念", ex: ""},
+  {en: "numerous", phonetic: "", zh: "adj.许多的，大量的", ex: ""},
+  {en: "defect", phonetic: "", zh: "n.缺陷，缺点，毛病", ex: ""},
+  {en: "deliberately", phonetic: "", zh: "adv.故意地；深思熟虑地；不慌不忙地；小心翼翼地；从容不迫地", ex: ""},
+  {en: "democratic", phonetic: "", zh: "adj.民主的；民主制度的；民主主义的", ex: ""},
+  {en: "demolition", phonetic: "", zh: "n.(建筑物的)摧毁，拆毁，拆除；(体育运动等中的)大败，击溃", ex: ""},
+  {en: "boundary", phonetic: "", zh: "n.边界，界限；分界线", ex: ""},
+  {en: "slim", phonetic: "", zh: "adj.苗条的；纤细的；微薄的，不足的；少的，小的v.变苗条", ex: ""},
+  {en: "abnormal", phonetic: "", zh: "adj.不正常的；反常的", ex: ""},
+  {en: "abundant", phonetic: "", zh: "adj.丰富的，充裕的", ex: ""},
+  {en: "persist", phonetic: "", zh: "v.坚持，持续", ex: ""},
+  {en: "cherish", phonetic: "", zh: "v.珍爱，珍惜", ex: ""},
+  {en: "lately", phonetic: "", zh: "adv.最近，近来", ex: ""},
+  {en: "exclaim", phonetic: "", zh: "v.呼喊，惊叫", ex: ""},
+  {en: "lighten", phonetic: "", zh: "v.照亮；减轻；变亮", ex: ""},
+  {en: "conscience", phonetic: "", zh: "n.良心，良知；愧疚", ex: ""},
+  {en: "time-consuming", phonetic: "", zh: "adj.耗费时间的", ex: ""},
+  {en: "ambiguous", phonetic: "", zh: "adj.模棱两可的，含糊不清的", ex: ""},
+  {en: "applause", phonetic: "", zh: "n.鼓掌；赞扬", ex: ""},
+  {en: "assemble", phonetic: "", zh: "v.聚集，集合；装配", ex: ""},
+  {en: "attain", phonetic: "", zh: "v.获得，达到", ex: ""},
+  {en: "vacant", phonetic: "", zh: "adj.空的；未被占用的", ex: ""},
+  {en: "deceive", phonetic: "", zh: "v.欺骗，诈骗", ex: ""},
+  {en: "bankrupt", phonetic: "", zh: "adj.破产的 n.破产者", ex: ""},
+  {en: "restrain", phonetic: "", zh: "v.抑制，制止", ex: ""},
+  {en: "resume", phonetic: "", zh: "n.简历，履历；v.继续，重新开始", ex: ""},
+  {en: "revenge", phonetic: "", zh: "n.&v. 复活，恢复生机", ex: ""},
+  {en: "revive", phonetic: "", zh: "v.复苏，恢复生机", ex: ""},
+  {en: "modify", phonetic: "", zh: "v.修饰；变更", ex: ""},
+  {en: "obesity", phonetic: "", zh: "n.肥胖，肥胖症", ex: ""},
+  {en: "delete", phonetic: "", zh: "v.删除，去除", ex: ""},
+  {en: "volatile", phonetic: "", zh: "adj.不稳定的，易变的；挥发性的", ex: ""},
+  {en: "bound", phonetic: "", zh: "adj.必定的； 受（法律、义务或情况）约束（必须做某事）；有义务（做某事）; 上限，极限；界限,限制（一般只用复数）n.跳跃 ; v.跳跃着跑;形成…的边界（或界限）", ex: ""},
+  {en: "worthwhile", phonetic: "", zh: "adj.值得(做)的", ex: ""},
+  {en: "overwhelm", phonetic: "", zh: "v.压倒；淹没；使不知所措；（感情或感觉）充溢，难以承受", ex: ""},
+  {en: "simulate", phonetic: "", zh: "v.假装；模仿，仿真", ex: ""},
+  {en: "simultaneously", phonetic: "", zh: "adv.同时地，同时发生地", ex: ""},
+];
+
+/* ========== 状态 ========== */
+const STORAGE_KEY = "word-pal-v2";
+let state = loadState();
+let queue = [];       // 当前学习队列
+let current = 0;      // 当前下标
+let roundKnown = 0, roundUnknown = 0;
+let flipTimer = null;  // 自动翻面定时器
+let holdTimer = null;  // 认识后强制看释义的等待定时器
+let holding = false;   // 是否处于强制查看释义状态
+
+function defaultState(){
+  return {
+    words: BUILTIN.map(w => ({...w, status:"new"})), // new / known / unknown
+    imported: [],
+    wrongBank: [],  // [{en, zh, count}]
+    choices: {meaning:null, word:null},
+    choiceType: "meaning"
+  };
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(s && s.words){
+        if(!Array.isArray(s.wrongBank)) s.wrongBank = [];
+        // 旧存档里的释义可能是老版本数据，用内置词表的最新释义覆盖
+        const fix = {};
+        BUILTIN.forEach(w => { fix[w.en] = w.zh; });
+        s.words.forEach(w => { if(fix[w.en]) w.zh = fix[w.en]; });
+        s.wrongBank.forEach(w => { if(fix[w.en]) w.zh = fix[w.en]; });
+        // 认认看拆成「认词义 / 认单词」两套独立进度
+        if(s.choice){
+          s.choices = {meaning: s.choice};
+          delete s.choice;
+        }
+        if(!s.choices || typeof s.choices !== "object") s.choices = {meaning:null, word:null};
+        if(!("meaning" in s.choices)) s.choices.meaning = null;
+        if(!("word" in s.choices)) s.choices.word = null;
+        if(s.choiceType !== "word") s.choiceType = "meaning";
+        if(s.stats && s.stats.choice && !s.stats.meaning){
+          s.stats.meaning = s.stats.choice;
+          delete s.stats.choice;
+        }
+        return s;
+      }
+    }
+  }catch(e){}
+  return defaultState();
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+/* ========== 视图切换 ========== */
+document.querySelectorAll(".tabs button[data-view]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const view = btn.dataset.view;
+    pauseAllCycles();
+    document.querySelectorAll(".tabs button[data-view]").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+    const panel = document.getElementById("view-" + view);
+    if(panel) panel.classList.add("active");
+    renderList(); renderStats();
+    if(view === "practice"){
+      renderPractice();
+      const p = ensurePractice();
+      if(p.stage === "play"){
+        resumeCycle(p.mode === "match" ? ensureCycle() : ensureChoice());
+      }
+      tickTimers();
+    }
+  });
+});
+
+document.getElementById("sortSeg").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-sort]"); if(!b) return;
+  const s = ensureListSettings();
+  s.sort = b.dataset.sort;
+  if(s.sort === "random") s.order = shuffle(state.words.map(w=>w.en));
+  saveState(); renderList();
+});
+document.getElementById("maskSeg").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-mask]"); if(!b) return;
+  const s = ensureListSettings();
+  s.mask = b.dataset.mask;
+  saveState(); renderList();
+});
+
+/* ========== 学习流程 ========== */
+function startQueue(){
+  if(flipTimer){ clearTimeout(flipTimer); flipTimer = null; }
+  // 优先：生词 + 新词，打乱顺序；已掌握的本轮不出现
+  const pool = state.words.filter(w => w.status !== "known");
+  queue = shuffle(pool.slice());
+  current = 0; roundKnown = 0; roundUnknown = 0;
+  if(queue.length === 0){
+    document.getElementById("studyArea").style.display = "none";
+    document.getElementById("finishArea").style.display = "block";
+    document.getElementById("finishSummary").textContent = "词表中没有待学单词啦，去统计页看看，或导入新单词。";
+    return;
+  }
+  document.getElementById("studyArea").style.display = "block";
+  document.getElementById("finishArea").style.display = "none";
+  renderCard();
+}
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function renderCard(autoFlipMs){
+  const w = queue[current];
+  const card = document.getElementById("card");
+  const cover = document.getElementById("backCover");
+  if(flipTimer){ clearTimeout(flipTimer); flipTimer = null; }
+  if(holdTimer){ clearTimeout(holdTimer); holdTimer = null; }
+  holding = false;
+  document.getElementById("btnKnown").textContent = "😎 认识";
+
+  const wasFlipped = card.classList.contains("flipped");
+
+  if(wasFlipped){
+    // 上一张停在背面：先铺满占位图盖住，翻回正面动画结束后再填新词，避免瞥见中文
+    cover.classList.add("show");
+    card.classList.remove("flipped");
+    setTimeout(()=>{
+      fillCard(w);
+      cover.classList.remove("show");
+    }, 350);
+  }else{
+    cover.classList.remove("show");
+    fillCard(w);
+  }
+  updateProgress();
+
+  // 新卡片先正面显示单词 autoFlipMs 毫秒，再自动翻到背面看释义
+  if(autoFlipMs && autoFlipMs > 0){
+    flipTimer = setTimeout(()=>{
+      card.classList.add("flipped");
+      flipTimer = null;
+    }, autoFlipMs);
+  }
+}
+
+function fillCard(w){
+  document.getElementById("cardEn").textContent = w.en;
+  document.getElementById("cardPhonetic").textContent = w.phonetic || "";
+  document.getElementById("cardMeaning").textContent = w.zh;
+  document.getElementById("cardExample").innerHTML = w.ex || "";
+  const badge = document.getElementById("cardBadge");
+  badge.textContent = w.status === "unknown" ? "生词" : w.status === "known" ? "已掌握" : "新词";
+  badge.className = "badge" + (w.status==="unknown" ? " unknown" : w.status==="known" ? " mastered" : "");
+}
+
+function updateProgress(){
+  const total = queue.length;
+  document.getElementById("progressLabel").textContent = `${current+1} / ${total}`;
+  document.getElementById("progressPct").textContent = Math.round((current/total)*100) + "%";
+  document.getElementById("progressFill").style.width = (current/total*100) + "%";
+}
+
+function flipCard(){
+  if(flipTimer){ clearTimeout(flipTimer); flipTimer = null; }
+  document.getElementById("card").classList.toggle("flipped");
+}
+
+function markWord(known){
+  // 强制查看等待中：再次点击任意按钮，取消等待，直接进入下一词
+  if(holding){
+    if(holdTimer){ clearTimeout(holdTimer); holdTimer = null; }
+    holding = false;
+    goNext();
+    return;
+  }
+
+  const w = queue[current];
+  const found = state.words.find(x => x.en === w.en);
+  if(found){
+    found.status = known ? "known" : "unknown";
+    saveState();
+  }
+  if(known) roundKnown++; else roundUnknown++;
+
+  if(known){
+    // 点「认识」：翻到背面强制看 1 秒中文释义，期间再点一次可跳过
+    const card = document.getElementById("card");
+    if(flipTimer){ clearTimeout(flipTimer); flipTimer = null; }
+    document.getElementById("backCover").classList.remove("show");
+    card.classList.add("flipped");
+    holding = true;
+    document.getElementById("btnKnown").textContent = "⏭ 跳过";
+    holdTimer = setTimeout(()=>{
+      holding = false; holdTimer = null; goNext();
+    }, 1000);
+  }else{
+    goNext();
+  }
+}
+
+function goNext(){
+  current++;
+  if(current >= queue.length){
+    finishRound();
+  }else{
+    renderCard(); // 新单词停在正面英文，手动点卡片或点「认识」再翻中文
+  }
+}
+
+function prevCard(){
+  if(current > 0){ current--; renderCard(); }
+}
+
+function restartStudy(){ startQueue(); }
+
+function finishRound(){
+  if(flipTimer){ clearTimeout(flipTimer); flipTimer = null; }
+  if(holdTimer){ clearTimeout(holdTimer); holdTimer = null; }
+  holding = false;
+  document.getElementById("studyArea").style.display = "none";
+  document.getElementById("finishArea").style.display = "block";
+  document.getElementById("finishSummary").innerHTML =
+    `本轮共 <b>${queue.length}</b> 词，掌握 <b style="color:var(--green)">${roundKnown}</b> 个，` +
+    `生词 <b style="color:var(--red)">${roundUnknown}</b> 个。<br>生词会在下一轮优先出现。`;
+  document.getElementById("progressFill").style.width = "100%";
+}
+
+/* ========== 词表渲染 ========== */
+function ensureListSettings(){
+  if(!state.list || typeof state.list !== "object") state.list = {sort:"az", mask:"none", order:null};
+  if(!state.list.sort) state.list.sort = "az";
+  if(!state.list.mask) state.list.mask = "none";
+  return state.list;
+}
+function applyListSettings(){
+  const s = ensureListSettings();
+  const sortSeg = document.getElementById("sortSeg");
+  const maskSeg = document.getElementById("maskSeg");
+  if(sortSeg) sortSeg.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.sort === s.sort));
+  if(maskSeg) maskSeg.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.mask === s.mask));
+}
+function getSortedWords(){
+  const s = ensureListSettings();
+  const arr = state.words.slice();
+  if(s.sort === "random"){
+    const ens = state.words.map(w => w.en);
+    if(!Array.isArray(s.order) || s.order.length !== ens.length){
+      s.order = shuffle(ens.slice());
+      saveState();
+    }
+    arr.sort((a, b) => s.order.indexOf(a.en) - s.order.indexOf(b.en));
+  }else{
+    arr.sort((a, b) => a.en.toLowerCase().localeCompare(b.en.toLowerCase()));
+  }
+  return arr;
+}
+function renderList(){
+  applyListSettings();
+  const lt = document.getElementById("listTotal");
+  if(lt) lt.textContent = state.words.length;
+  const box = document.getElementById("wordList");
+  if(state.words.length === 0){
+    box.innerHTML = `<div class="empty"><div class="big">📖</div>词表为空，在下方导入单词吧</div>`;
+    return;
+  }
+  const s = ensureListSettings();
+  box.innerHTML = "";
+  getSortedWords().forEach(w => {
+    const row = document.createElement("div");
+    row.className = "list-item";
+
+    const left = document.createElement("div"); left.className = "info";
+    const enEl = document.createElement("div"); enEl.className = "en";
+    const right = document.createElement("div"); right.className = "info";
+    const zhEl = document.createElement("div"); zhEl.className = "zh";
+    const div = document.createElement("div"); div.className = "divider";
+
+    if(s.mask === "en"){
+      const m = document.createElement("span");
+      m.className = "masked";
+      m.addEventListener("click", () => { enEl.textContent = w.en; });
+      enEl.appendChild(m);
+    }else{
+      enEl.textContent = w.en;
+    }
+
+    if(s.mask === "zh"){
+      const m = document.createElement("span");
+      m.className = "masked";
+      m.addEventListener("click", () => { zhEl.textContent = w.zh; });
+      zhEl.appendChild(m);
+    }else{
+      zhEl.textContent = w.zh;
+    }
+
+    enEl.addEventListener("click", () => playWord(w.en));
+    left.appendChild(enEl);
+    right.appendChild(zhEl);
+    row.appendChild(left); row.appendChild(div); row.appendChild(right);
+    box.appendChild(row);
+  });
+}
+
+function ensureStats(){
+  const def = () => ({sessions:0, completions:0, best:0, right:0, wrong:0, ms:0});
+  if(!state.stats || typeof state.stats !== "object") state.stats = {};
+  ["match","meaning","word"].forEach(k => { state.stats[k] = Object.assign(def(), state.stats[k] || {}); });
+  return state.stats;
+}
+function choiceStatKey(){ return choiceType(); }
+function statStart(c, mode){
+  const s = ensureStats()[mode];
+  if(c && !c.statStarted){ c.statStarted = true; s.sessions++; statSync(c, mode); saveState(); }
+  return s;
+}
+function statSync(c, mode){
+  if(!c) return;
+  const s = ensureStats()[mode];
+  const e = cycleElapsed(c);
+  if(e > (c.accMs || 0)){ s.ms += e - (c.accMs || 0); c.accMs = e; }
+}
+function statAnswer(mode, ok, c){
+  const s = ensureStats()[mode];
+  if(ok) s.right++; else s.wrong++;
+  statSync(c, mode);
+  saveState();
+}
+function statBest(mode, streak){
+  const s = ensureStats()[mode];
+  if(streak > s.best) s.best = streak;
+  saveState();
+}
+function pctStr(right, wrong){
+  const t = right + wrong;
+  if(!t) return "—";
+  return Math.round(right / t * 100) + "%";
+}
+
+function renderStats(){
+  const st = ensureStats();
+  const maps = {
+    ms: st.match,
+    cm: st.meaning,
+    cw: st.word
+  };
+  Object.keys(maps).forEach(pre => {
+    const v = maps[pre];
+    document.getElementById(pre+"Sessions").textContent = v.sessions;
+    document.getElementById(pre+"Done").textContent = v.completions;
+    document.getElementById(pre+"Best").textContent = v.best;
+    document.getElementById(pre+"Rate").textContent = pctStr(v.right, v.wrong);
+    document.getElementById(pre+"Right").textContent = v.right;
+    document.getElementById(pre+"Wrong").textContent = v.wrong;
+    document.getElementById(pre+"Time").textContent = fmtMs(v.ms);
+  });
+
+  const wb = document.getElementById("wrongBankList");
+  if(!wb) return;
+  if(state.wrongBank.length === 0){
+    wb.innerHTML = `<div class="empty"><div class="big">✨</div>错题库还是空的，连对率很高哦</div>`;
+  }else{
+    wb.innerHTML = state.wrongBank.map(it=>`
+      <div class="list-item">
+        <div class="info">
+          <div class="en">${escapeHtml(it.en)}</div>
+          <div class="zh">${escapeHtml(it.zh)}</div>
+        </div>
+        <span class="tag t-unknown">错 ${it.count||1} 次</span>
+      </div>`).join("");
+  }
+}
+
+function clearWrongBank(){
+  const empty = state.wrongBank.length === 0;
+  const msg = empty
+    ? "错题库已经是空的，仍要重置全部战绩与练习进度吗？"
+    : "确定清空错题库？全部战绩和练练看（连连看、认词义、认单词）的进度都会清零。";
+  if(!confirm(msg)) return;
+  state.wrongBank = [];
+  state.stats = {
+    match:{sessions:0,completions:0,best:0,right:0,wrong:0,ms:0},
+    meaning:{sessions:0,completions:0,best:0,right:0,wrong:0,ms:0},
+    word:{sessions:0,completions:0,best:0,right:0,wrong:0,ms:0}
+  };
+  // 进度一并重置：连连看 + 认词义 + 认单词 各自重新开始
+  buildCycle();
+  buildChoice("meaning");
+  buildChoice("word");
+  pauseAllCycles();
+  saveState();
+  renderStats();
+  // 若正停在练习页，刷新成新一轮
+  const p = ensurePractice();
+  if(p.stage === "play") renderPractice();
+}
+
+/* ========== 练练看（连线） ========== */
+const EFFECTS = ["Good!", "Great!", "Excellent!", "Amazing!", "Perfect!"];
+
+/* ---- 音效 & 发音 ---- */
+let ac = null;
+let soundOn = localStorage.getItem(STORAGE_KEY + "-sound") !== "0";
+
+function getAC(){
+  try{
+    const C = window.AudioContext || window.webkitAudioContext;
+    if(!C) return null;
+    if(!ac) ac = new C();
+    if(ac.state === "suspended") ac.resume();
+    return ac;
+  }catch(e){ return null; }
+}
+
+function tone(freq, delay, dur, type, gain){
+  const ctx = getAC();
+  if(!ctx) return;
+  const t0 = ctx.currentTime + delay;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain || 0.2, t0 + 0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+
+/* 连对的闪光琶音：连对越高，音越高越亮 */
+function playSparkle(step){
+  if(!soundOn) return;
+  const s = Math.min(step || 1, 5);
+  const base = 780 + (s - 1) * 130;
+  tone(base, 0, 0.26, "sine", 0.22);
+  tone(base * 1.28, 0.08, 0.26, "sine", 0.19);
+  tone(base * 1.62, 0.16, 0.32, "triangle", 0.16);
+  tone(base * 2.1, 0.26, 0.22, "sine", 0.1);
+}
+
+function playBuzz(){
+  if(!soundOn) return;
+  tone(210, 0, 0.12, "square", 0.1);
+  tone(150, 0.11, 0.16, "square", 0.09);
+}
+
+let enVoice = null;
+function pickVoice(){
+  try{
+    if(!("speechSynthesis" in window)) return;
+    const vs = speechSynthesis.getVoices() || [];
+    enVoice = vs.find(v => /en[-_]US/i.test(v.lang) && /female|samantha|zira|ava|jenny|aria|natural/i.test(v.name))
+           || vs.find(v => /en[-_]US/i.test(v.lang))
+           || vs.find(v => /^en/i.test(v.lang))
+           || null;
+  }catch(e){}
+}
+if("speechSynthesis" in window){
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+
+function speak(text, opt){
+  if(!soundOn || !text) return;
+  if(!("speechSynthesis" in window)) return;
+  try{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = (opt && opt.rate) || 1.0;
+    u.pitch = (opt && opt.pitch) || 1.0;
+    u.volume = 1;
+    if(enVoice) u.voice = enVoice;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* 单词发音：先用手机本地语音（断网也能读），本地语音不出声时再退回在线音源 */
+let pronAudio = null;
+let pronToken = 0;        // 每次点击自增，避免多次点击语音叠在一起
+let pronWatchdog = null;
+
+function speakLocal(text, token, onFail){
+  if(!("speechSynthesis" in window)){ onFail(); return; }
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.95;
+    u.pitch = 1.0;
+    u.volume = 1;
+    if(enVoice) u.voice = enVoice;
+    let started = false;
+    u.onstart = () => { started = true; };
+    u.onerror = () => { if(token === pronToken && !started) onFail(); };
+    speechSynthesis.speak(u);
+    // 内嵌页可能静默吞掉语音：600ms 内没开始发声就切在线音源
+    clearTimeout(pronWatchdog);
+    pronWatchdog = setTimeout(() => {
+      if(token !== pronToken || started) return;
+      // 引擎已进入说话/排队状态，就别再叠在线音源
+      if(speechSynthesis.speaking || speechSynthesis.pending) return;
+      onFail();
+    }, 600);
+  }catch(e){ onFail(); }
+}
+
+function playOnline(text){
+  try{
+    if(!pronAudio){
+      pronAudio = new Audio();
+      pronAudio.preload = "auto";
+    }
+    pronAudio.pause();
+    pronAudio.src = "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(text) + "&type=2";
+    const p = pronAudio.play();
+    if(p && p.catch) p.catch(()=>{});
+  }catch(e){}
+}
+
+function playWord(text){
+  if(!soundOn || !text) return;
+  const clean = String(text).trim();
+  if(!clean) return;
+  const token = ++pronToken;
+  speakLocal(clean, token, () => {
+    if(token !== pronToken) return;
+    playOnline(clean);
+  });
+}
+
+function toggleSound(){
+  soundOn = !soundOn;
+  if(!soundOn && "speechSynthesis" in window){
+    try{ speechSynthesis.cancel(); }catch(e){}
+  }
+  syncSoundBtns();
+  localStorage.setItem(STORAGE_KEY + "-sound", soundOn ? "1" : "0");
+}
+
+let matchRound = [];      // [{en, zh}]
+let matchLeftSel = null;  // 已选中的单词按钮
+let matchDone = 0;
+let matchStreak = 0;
+let matchLock = false;    // 判定动画期间短暂锁点击
+function syncSoundBtns(){
+  ["soundBtn","choiceSoundBtn"].forEach(id => {
+    const b = document.getElementById(id);
+    if(b) b.textContent = soundOn ? "🔊" : "🔇";
+  });
+}
+
+/* ---- 计时 ---- */
+function fmtMs(ms){
+  ms = Math.max(0, ms || 0);
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const ss = s % 60;
+  if(m >= 60){ const h = Math.floor(m / 60); return h + ":" + String(m % 60).padStart(2,"0") + ":" + String(ss).padStart(2,"0"); }
+  return String(m).padStart(2,"0") + ":" + String(ss).padStart(2,"0");
+}
+function cycleElapsed(c){
+  if(!c) return 0;
+  if(c.finishMs) return c.finishMs;
+  return (c.elapsedMs || 0) + (c.runningAt ? Date.now() - c.runningAt : 0);
+}
+function pauseCycle(c){
+  if(!c || !c.runningAt || c.finishMs) return;
+  c.elapsedMs = (c.elapsedMs || 0) + (Date.now() - c.runningAt);
+  c.runningAt = null;
+  saveState();
+}
+function resumeCycle(c){
+  if(!c || c.finishMs || c.runningAt) return;
+  c.runningAt = Date.now();
+  saveState();
+}
+function finishCycle(c, natural, mode){
+  if(!c || c.finishMs) return;
+  c.finishMs = cycleElapsed(c);
+  c.elapsedMs = c.finishMs;
+  c.runningAt = null;
+  if(mode){
+    const st = ensureStats()[mode];
+    st.ms += Math.max(0, c.finishMs - (c.accMs || 0));
+    c.accMs = c.finishMs;
+    if(natural) st.completions++;
+  }
+  saveState();
+}
+function pauseAllCycles(){
+  try{
+    if(state.match) pauseCycle(state.match);
+    const ch = state.choices || {};
+    Object.keys(ch).forEach(k => { if(ch[k]) pauseCycle(ch[k]); });
+  }catch(e){}
+}
+function tickTimers(){
+  try{
+    if(state.match && document.getElementById("matchTimer")){
+      document.getElementById("matchTimer").textContent = "⏱ " + fmtMs(cycleElapsed(state.match));
+    }
+    const cc = (state.choices || {})[choiceType()];
+    if(cc && document.getElementById("choiceTimer")){
+      document.getElementById("choiceTimer").textContent = "⏱ " + fmtMs(cycleElapsed(cc));
+    }
+  }catch(e){}
+}
+setInterval(tickTimers, 1000);
+
+/* ---- 轮测：同轮不重复；未做完的组下次继续 ---- */
+function ensureCycle(){
+  if(!state.match || !Array.isArray(state.match.queue) || !Array.isArray(state.match.group)){
+    buildCycle();
+  }
+  if(typeof state.match.done !== "number") state.match.done = 0;
+  if(typeof state.match.streak !== "number") state.match.streak = 0;
+  if(typeof state.match.best !== "number") state.match.best = 0;
+  if(typeof state.match.wrong !== "number") state.match.wrong = 0;
+  if(typeof state.match.elapsedMs !== "number") state.match.elapsedMs = 0;
+  if(typeof state.match.finishMs !== "number") state.match.finishMs = 0;
+  if(!state.match.finishMs && !state.match.runningAt) state.match.runningAt = Date.now();
+  return state.match;
+}
+
+function buildCycle(){
+  const ens = state.words.map(w => w.en);
+  const prevFirst = state.match ? state.match.prevFirst : null;
+  let order = shuffle(ens.slice());
+  // 重置后首词不和上一轮相同
+  if(prevFirst && order.length > 1){
+    let tries = 0;
+    while(order[0] === prevFirst && tries < 5){ order = shuffle(ens.slice()); tries++; }
+    if(order[0] === prevFirst){ const t = order[0]; order[0] = order[1]; order[1] = t; }
+  }
+  state.match = {
+    queue: order,      // 还没抽到的单词
+    group: [],         // 当前组的 [{en, done}]
+    done: 0,           // 本轮已完成单词数
+    streak: 0,         // 总连对
+    best: 0,           // 最高连对
+    wrong: 0,          // 连错次数
+    total: ens.length,
+    prevFirst: order[0],
+    elapsedMs: 0,
+    runningAt: Date.now(),
+    finishMs: 0
+  };
+  saveState();
+  return state.match;
+}
+
+function startNewCycle(){
+  if(state.words.length === 0){ alert("词表是空的，先去词表页导入单词吧"); return; }
+  const m = ensureCycle();
+  const msg = "重置会把当前进度清零（已完成 " + m.done + " / " + m.total + "），确定吗？";
+  if(!confirm(msg)) return;
+  buildCycle();
+  matchRound = [];
+  startMatchRound();
+}
+
+function updateRoundInfo(){
+  const m = ensureCycle();
+  const total = m.total || state.words.length || 1;
+  document.getElementById("roundLabel").textContent = `已完成 ${m.done} / ${total}`;
+  document.getElementById("roundFill").style.width = Math.min(100, (m.done / total) * 100) + "%";
+  document.getElementById("groupLabel").textContent = `本组 ${matchDone} / ${matchRound.length || 5}`;
+  document.getElementById("matchStreak").textContent = `连对 ${m.streak}`;
+  document.getElementById("matchTimer").textContent = "⏱ " + fmtMs(cycleElapsed(m));
+}
+
+function startMatchRound(){
+  const board = document.getElementById("matchBoard");
+  const finish = document.getElementById("matchFinish");
+  document.getElementById("colLeft").innerHTML = "";
+  document.getElementById("colRight").innerHTML = "";
+  board.style.display = "grid";
+  finish.style.display = "none";
+
+  const m = ensureCycle();
+
+  if(state.words.length === 0){
+    board.style.display = "none";
+    finish.style.display = "block";
+    document.getElementById("matchFinishTitle").textContent = "词表是空的";
+    document.getElementById("matchSummary").textContent = "去词表页导入单词，再来练练看。";
+    document.getElementById("matchNextBtn").style.display = "none";
+    return;
+  }
+
+  // 上一组刚连完、还没点「下一组」：保留结算面板，不自动换词
+  if(m.roundFinished){
+    board.style.display = "none";
+    finish.style.display = "block";
+    document.getElementById("matchFinishTitle").textContent = "这组连完啦";
+    document.getElementById("matchSummary").innerHTML = m.roundSummary || "";
+    const nb = document.getElementById("matchNextBtn");
+    nb.style.display = "inline-block";
+    nb.textContent = "下一组（5 个）";
+    nb.onclick = () => {
+      m.roundFinished = false;
+      m.roundSummary = "";
+      saveState();
+      startMatchRound();
+      resumeCycle(m);
+    };
+    return;
+  }
+
+  // 上次没做完的组：原样恢复，不跳过
+  if(m.group.length === 0){
+    if(m.queue.length === 0){
+      showCycleDone();
+      return;
+    }
+    // 新的一组：从未抽到的队列里取 5 个
+    const enList = m.queue.splice(0, Math.min(5, m.queue.length));
+    m.group = enList.map(en => ({en, done:false}));
+    m.layout = null;   // 新的一组才重排
+    saveState();
+  }
+
+  matchRound = m.group.map(g => {
+    const w = state.words.find(x => x.en === g.en) || {en: g.en, zh: ""};
+    return {en: w.en, zh: w.zh, done: !!g.done};
+  });
+  matchLeftSel = null;
+  matchDone = matchRound.filter(x => x.done).length;
+  matchStreak = m.streak;
+  matchLock = false;
+  updateRoundInfo();
+
+  // 左右顺序只排一次，切页/返回/双击标签后都保持原样
+  const layoutKey = m.group.map(g => g.en).join("|");
+  if(!m.layout || !Array.isArray(m.layout.left) || !Array.isArray(m.layout.right)
+     || m.layout.key !== layoutKey || m.layout.left.length !== matchRound.length){
+    m.layout = {
+      key: layoutKey,
+      left: shuffle(matchRound.map(x => x.en)),
+      right: shuffle(matchRound.map(x => x.en))
+    };
+    saveState();
+  }
+  const byEn = {};
+  matchRound.forEach(x => { byEn[x.en] = x; });
+  m.layout.left.forEach(en => {
+    const item = byEn[en];
+    if(!item) return;
+    const el = makeItem(item, "word", item.en);
+    if(item.done) el.classList.add("matched");
+    document.getElementById("colLeft").appendChild(el);
+  });
+  m.layout.right.forEach(en => {
+    const item = byEn[en];
+    if(!item) return;
+    const el = makeItem(item, "zh", item.zh);
+    if(item.done) el.classList.add("matched");
+    document.getElementById("colRight").appendChild(el);
+  });
+
+  // 预取本组发音，点词时不用等
+  if(soundOn){
+    matchRound.forEach(x => {
+      try{
+        const a = new Audio();
+        a.preload = "auto";
+        a.src = "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(x.en) + "&type=2";
+        a.load();
+      }catch(e){}
+    });
+  }
+}
+
+function showCycleDone(){
+  const m = ensureCycle();
+  document.getElementById("matchBoard").style.display = "none";
+  const box = document.getElementById("matchFinish");
+  box.style.display = "block";
+  finishCycle(m, true, "match");
+  document.getElementById("matchFinishTitle").textContent = `${m.total} 个单词全部测完啦 🎉`;
+  document.getElementById("matchSummary").innerHTML =
+    `总用时 <b>${fmtMs(m.finishMs)}</b><br>` +
+    `连对 ${m.done} 个 · 连错 ${m.wrong || 0} 次 · 最高连对 ${m.best || 0} 次<br>` +
+    `点「重置」会重新打乱顺序，和这一轮完全不同。`;
+  const btn = document.getElementById("matchNextBtn");
+  btn.style.display = "inline-block";
+  btn.textContent = "重新开始一轮";
+  btn.onclick = () => { buildCycle(); renderPractice(); resumeCycle(state.match); };
+}
+
+function makeItem(data, kind, text){
+  const btn = document.createElement("button");
+  btn.className = "m-item " + kind;
+  btn.dataset.en = data.en;
+  if(kind === "zh"){
+    const span = document.createElement("span");
+    span.className = "zh-txt";
+    span.textContent = text;
+    btn.appendChild(span);
+  }else{
+    btn.textContent = text;
+  }
+  btn.addEventListener("click", ()=> onMatchClick(btn, kind));
+  return btn;
+}
+
+function onMatchClick(btn, kind){
+  if(matchLock || btn.classList.contains("matched")) return;
+
+  if(kind === "word"){
+    if(matchLeftSel) matchLeftSel.classList.remove("selected");
+    matchLeftSel = btn;
+    btn.classList.add("selected");
+    playWord(btn.textContent);   // 点词先念一遍
+    return;
+  }
+
+  // 点中文：必须已有单词选中
+  if(!matchLeftSel){
+    btn.classList.add("wrong");
+    setTimeout(()=>btn.classList.remove("wrong"), 400);
+    return;
+  }
+
+  const leftWord = matchLeftSel;
+  const correct = leftWord.dataset.en === btn.dataset.en;
+
+  if(correct){
+    leftWord.classList.remove("selected");
+    leftWord.classList.add("matched");
+    btn.classList.add("matched");
+    matchLeftSel = null;
+    matchDone++;
+
+    const m = ensureCycle();
+    const g = m.group.find(x => x.en === leftWord.dataset.en);
+    if(g && !g.done){
+      g.done = true;
+      m.done++;
+    }
+    m.streak++;
+    if(m.streak > (m.best || 0)) m.best = m.streak;
+    statStart(m, "match");
+    statAnswer("match", true, m);
+    statBest("match", m.streak);
+    matchStreak = m.streak;
+    saveState();
+    playSparkle(m.streak);
+    speak(EFFECTS[Math.min(m.streak, 5) - 1], {rate:1.12, pitch:1.55});   // 灵动地喊出特效词
+    showEffect(EFFECTS[Math.min(m.streak, 5) - 1]);
+    updateRoundInfo();
+
+    const word = state.words.find(x => x.en === leftWord.dataset.en);
+    if(word){ word.status = "known"; saveState(); }
+
+    if(matchDone === matchRound.length){
+      matchLock = true;
+      setTimeout(finishMatchRound, 700);
+    }
+  }else{
+    leftWord.classList.add("wrong");
+    btn.classList.add("wrong");
+    playBuzz();
+    const m = ensureCycle();
+    m.streak = 0;
+    m.wrong = (m.wrong || 0) + 1;
+    statStart(m, "match");
+    statAnswer("match", false, m);
+    matchStreak = 0;
+    saveState();
+    updateRoundInfo();
+    const w = state.words.find(x => x.en === leftWord.dataset.en) || {en: leftWord.dataset.en, zh: ""};
+    addToWrongBank(w);
+    matchLock = true;
+    setTimeout(()=>{
+      leftWord.classList.remove("wrong", "selected");
+      btn.classList.remove("wrong");
+      matchLeftSel = null;
+      matchLock = false;
+    }, 420);
+  }
+}
+
+function showEffect(text){
+  const el = document.createElement("div");
+  el.className = "effect";
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 950);
+}
+
+function updateMatchHead(){
+  updateRoundInfo();
+}
+
+function addToWrongBank(w){
+  const exist = state.wrongBank.find(x => x.en === w.en);
+  if(exist){
+    exist.count = (exist.count || 1) + 1;
+    exist.zh = w.zh || exist.zh;
+  }else{
+    state.wrongBank.unshift({en: w.en, zh: w.zh || "", count: 1});
+  }
+  const found = state.words.find(x => x.en === w.en);
+  if(found) found.status = "unknown";
+  saveState();
+  renderStats();
+}
+
+function finishMatchRound(){
+  const m = ensureCycle();
+  // 本组完成：清空组，等用户点「下一组」再抽新词
+  m.group = [];
+  m.roundFinished = true;
+  m.layout = null;
+  saveState();
+
+  if(m.queue.length === 0){
+    showCycleDone();
+    return;
+  }
+  document.getElementById("matchBoard").style.display = "none";
+  document.querySelector(".match-tip").style.display = "none";
+  const box = document.getElementById("matchFinish");
+  box.style.display = "block";
+  document.getElementById("matchFinishTitle").textContent = "这组连完啦";
+  const summary =
+    `本组 ${matchRound.length} 个词全部连上，已完成 ${m.done} / ${m.total}。<br>` +
+    `用时 <b>${fmtMs(cycleElapsed(m))}</b> · 连对 ${m.streak} 次 · 连错 ${m.wrong || 0} 次 · 最高连对 ${m.best || 0} 次<br>` +
+    `连错的词已进错题库。`;
+  m.roundSummary = summary;
+  saveState();
+  document.getElementById("matchSummary").innerHTML = summary;
+  const btn = document.getElementById("matchNextBtn");
+  btn.style.display = "inline-block";
+  btn.textContent = "下一组（5 个）";
+  btn.onclick = () => {
+    m.roundFinished = false;
+    m.roundSummary = "";
+    saveState();
+    startMatchRound();
+    resumeCycle(m);
+  };
+}
+
+/* ========== 练习模式入口 / 规则页 ========== */
+function ensurePractice(){
+  if(!state.practice || typeof state.practice.stage !== "string"){
+    state.practice = {mode:null, stage:"home"};
+  }
+  return state.practice;
+}
+function renderPractice(){
+  const p = ensurePractice();
+  const home = document.getElementById("practiceHome");
+  const rules = document.getElementById("practiceRules");
+  const mp = document.getElementById("matchPlay");
+  const cp = document.getElementById("choicePlay");
+  if(!home) return;
+  home.style.display = p.stage === "home" ? "block" : "none";
+  rules.style.display = p.stage === "rules" ? "block" : "none";
+  mp.style.display = (p.stage === "play" && p.mode === "match") ? "block" : "none";
+  cp.style.display = (p.stage === "play" && p.mode === "choice") ? "block" : "none";
+
+  if(p.stage === "rules") fillRules(p.mode);
+  if(p.stage === "play"){
+    if(p.mode === "match") startMatchRound();
+    else startChoiceRound();
+  }
+}
+function fillRules(mode){
+  const title = document.getElementById("rulesTitle");
+  const body = document.getElementById("rulesBody");
+  const btn = document.getElementById("rulesStartBtn");
+  const typeBox = document.getElementById("choiceTypeBox");
+  if(mode === "choice"){
+    const type = choiceType();
+    typeBox.style.display = "block";
+    Array.from(document.querySelectorAll("#typeSeg button")).forEach(b => {
+      b.classList.toggle("on", b.dataset.type === type);
+    });
+    title.textContent = "认认看 · 规则";
+    if(type === "word"){
+      body.innerHTML =
+        "<div>1. 先看中文释义，四个英文单词里选出对应的那个，点下即判定。</div>" +
+        "<div>2. 题目是中文，不朗读；四个英文单词里选出对应的那个。</div>" +
+        "<div>3. 答对才进入下一个；答错该选项消失，留在本题继续选。</div>" +
+        "<div>4. 连对累计不断，答错清零；答错过的词进错题库。</div>" +
+        "<div>5. 轮测制：一轮 688 个单词不重复，测完才结束。</div>" +
+        "<div>6. 计时从确认规则开始，返回或离开会暂停。</div>";
+    }else{
+      body.innerHTML =
+        "<div>1. 先看英文单词，会自动朗读一遍，点单词可再听。</div>" +
+        "<div>2. 四个中文选项，选出正确释义，点下即判定。</div>" +
+        "<div>3. 答对才进入下一个；答错该选项消失，留在本题继续选。</div>" +
+        "<div>4. 连对累计不断，答错清零；答错过的词进错题库。</div>" +
+        "<div>5. 轮测制：一轮 688 个单词不重复，测完才结束。</div>" +
+        "<div>6. 计时从确认规则开始，返回或离开会暂停。</div>";
+    }
+    btn.textContent = "已确认规则，开始认认看";
+  }else{
+    typeBox.style.display = "none";
+    title.textContent = "连连看 · 规则";
+    body.innerHTML =
+      "<div>1. 左边英文，右边中文，先点单词再点释义。</div>" +
+      "<div>2. 点下即判定，连对累计不断，连错清零并进错题库。</div>" +
+      "<div>3. 每 5 个词一组，一次连完，5 个全对进入下一组。</div>" +
+      "<div>4. 轮测制：一轮 688 个单词不重复，测完才结束。</div>" +
+      "<div>5. 计时从确认规则开始，返回或离开会暂停。</div>";
+    btn.textContent = "已确认规则，开始连连看";
+  }
+}
+function setChoiceType(type){
+  const next = (type === "word") ? "word" : "meaning";
+  if(next !== choiceType()){
+    pauseAllCycles();
+    state.choiceType = next;
+    saveState();
+  }
+  fillRules("choice");
+  const p = ensurePractice();
+  if(p.stage === "play" && p.mode === "choice"){
+    const c = ensureChoice();
+    startChoiceRound();
+    resumeCycle(c);
+    tickTimers();
+  }
+}
+
+function openRules(mode){
+  const p = ensurePractice();
+  p.mode = mode;
+  p.stage = "rules";
+  pauseAllCycles();
+  saveState();
+  renderPractice();
+  pauseAllCycles();   // renderPractice 可能新建 cycle，规则页不计时
+}
+function backToHome(){
+  const p = ensurePractice();
+  pauseAllCycles();
+  p.stage = "home";
+  saveState();
+  renderPractice();
+}
+function confirmRules(){
+  const p = ensurePractice();
+  p.stage = "play";
+  saveState();
+  renderPractice();
+  const c = p.mode === "match" ? ensureCycle() : ensureChoice();
+  resumeCycle(c);
+  tickTimers();
+}
+
+/* ---- 重置：结束本轮并展示统计 ---- */
+function resetMatchCycle(){
+  const m = ensureCycle();
+  if(!m.done && !m.group.length && m.queue.length === m.total){
+    // 还没开始答，直接重开
+    buildCycle();
+    renderPractice();
+    return;
+  }
+  finishCycle(m, false, "match");
+  document.getElementById("matchBoard").style.display = "none";
+  document.getElementById("matchFinish").style.display = "block";
+  document.getElementById("matchFinishTitle").textContent = "本轮结束";
+  document.getElementById("matchSummary").innerHTML =
+    `总用时 <b>${fmtMs(m.finishMs)}</b><br>` +
+    `连对 ${m.done} 个 · 连错 ${m.wrong || 0} 次 · 最高连对 ${m.best || 0} 次`;
+  const btn = document.getElementById("matchNextBtn");
+  btn.textContent = "重新开始一轮";
+  btn.onclick = () => {
+    buildCycle();
+    renderPractice();
+    resumeCycle(state.match);
+  };
+  tickTimers();
+}/* ========== 认认看（四选一） ========== */
+let choiceLock = false;
+
+function choiceType(){ return state.choiceType === "word" ? "word" : "meaning"; }
+function ensureChoices(){
+  if(!state.choices || typeof state.choices !== "object") state.choices = {};
+  if(!("meaning" in state.choices)) state.choices.meaning = null;
+  if(!("word" in state.choices)) state.choices.word = null;
+  return state.choices;
+}
+function ensureChoice(){
+  ensureChoices();
+  const t = choiceType();
+  if(!state.choices[t] || !Array.isArray(state.choices[t].queue)) buildChoice();
+  const c = state.choices[t];
+  if(typeof c.done !== "number") c.done = 0;
+  if(typeof c.correct !== "number") c.correct = 0;
+  if(typeof c.streak !== "number") c.streak = 0;
+  if(typeof c.best !== "number") c.best = 0;
+  if(typeof c.wrong !== "number") c.wrong = 0;
+  if(typeof c.elapsedMs !== "number") c.elapsedMs = 0;
+  if(typeof c.finishMs !== "number") c.finishMs = 0;
+  if(!c.finishMs && !c.runningAt) c.runningAt = Date.now();
+  return c;
+}
+
+function buildChoice(typeOverride){
+  ensureChoices();
+  const t = (typeOverride === "word" || typeOverride === "meaning") ? typeOverride : choiceType();
+  const ens = state.words.map(w => w.en);
+  const prevFirst = state.choices[t] ? state.choices[t].prevFirst : null;
+  let order = shuffle(ens.slice());
+  if(prevFirst && order.length > 1){
+    let tries = 0;
+    while(order[0] === prevFirst && tries < 5){ order = shuffle(ens.slice()); tries++; }
+    if(order[0] === prevFirst){ const tt = order[0]; order[0] = order[1]; order[1] = tt; }
+  }
+  state.choices[t] = {
+    queue: order,
+    done: 0,
+    correct: 0,
+    streak: 0,
+    best: 0,
+    wrong: 0,
+    total: ens.length,
+    prevFirst: order[0],
+    current: null,
+    options: [],
+    elapsedMs: 0,
+    runningAt: Date.now(),
+    finishMs: 0
+  };
+  saveState();
+  return state.choices[t];
+}
+
+function resetChoiceCycle(){
+  const c = ensureChoice();
+  finishCycle(c, false, choiceStatKey());
+  document.getElementById("choiceWord").style.display = "none";
+  document.getElementById("choiceOpts").style.display = "none";
+  document.getElementById("choiceFinish").style.display = "block";
+  document.getElementById("choiceFinishTitle").textContent = "本轮结束";
+  document.getElementById("choiceSummary").innerHTML =
+    `总用时 <b>${fmtMs(c.finishMs)}</b><br>` +
+    `答对 ${c.correct} 个 · 答错 ${c.wrong || 0} 次 · 最高连对 ${c.best || 0} 次`;
+  const btn = document.getElementById("choiceRestartBtn");
+  btn.onclick = () => {
+    buildChoice();
+    renderPractice();
+    resumeCycle(ensureChoice());
+  };
+  tickTimers();
+}
+
+
+
+function updateChoiceHead(){
+  const c = ensureChoice();
+  const total = c.total || state.words.length || 1;
+  document.getElementById("choiceLabel").textContent = `已完成 ${c.done} / ${total}`;
+  document.getElementById("choiceRight").textContent = `答对 ${c.correct}`;
+  document.getElementById("choiceFill").style.width = Math.min(100, (c.done / total) * 100) + "%";
+  document.getElementById("choiceStreak").textContent = `连对 ${c.streak}`;
+  document.getElementById("choiceTimer").textContent = "⏱ " + fmtMs(cycleElapsed(c));
+}
+
+function startChoiceRound(){
+  const opts = document.getElementById("choiceOpts");
+  const wordBox = document.getElementById("choiceWord");
+  const fin = document.getElementById("choiceFinish");
+  opts.innerHTML = "";
+  fin.style.display = "none";
+  opts.style.display = "flex";
+  wordBox.style.display = "block";
+
+  const c = ensureChoice();
+
+  if(state.words.length === 0){
+    wordBox.style.display = "none";
+    opts.style.display = "none";
+    fin.style.display = "block";
+    document.getElementById("choiceFinishTitle").textContent = "词表是空的";
+    document.getElementById("choiceSummary").textContent = "去词表页导入单词，再来认认看。";
+    return;
+  }
+
+  // 已有未答完的题：原样恢复
+  if(!c.current){
+    if(c.queue.length === 0){ setTimeout(showChoiceDone, 550); return; }
+    const en = c.queue[0];
+    const word = state.words.find(w => w.en === en);
+    if(!word){ c.queue.shift(); saveState(); startChoiceRound(); return; }
+    // 三个干扰项：不同释义
+    const pool = state.words.filter(w => w.en !== word.en && w.zh && w.zh !== word.zh);
+    const picked = shuffle(pool.slice()).slice(0, 3);
+    c.current = word.en;
+    c.options = shuffle([{en: word.en, zh: word.zh, ok: true}]
+      .concat(picked.map(w => ({en: w.en, zh: w.zh, ok: false}))));
+    saveState();
+  }
+
+  const word = state.words.find(w => w.en === c.current);
+  const zh = word ? word.zh : "";
+  const type = choiceType();
+  wordBox.classList.toggle("q-zh", type === "word");
+  if(type === "word"){
+    wordBox.innerHTML = '<span>' + escapeHtml(zh) + '</span><span class="spk">看中文，选出对应的英文单词</span>';
+  }else{
+    wordBox.innerHTML = '<span>' + escapeHtml(c.current) + '</span><span class="spk">点击单词再听一遍 🔊</span>';
+  }
+
+  c.options.forEach(item => {
+    if(item.gone){
+      // 选错的选项原地隐藏，保持其他选项位置不动
+      const ph = document.createElement("div");
+      ph.className = "opt-ph";
+      opts.appendChild(ph);
+      return;
+    }
+    const btn = document.createElement("button");
+    btn.className = (type === "word") ? "m-item en" : "m-item zh";
+    btn.dataset.en = item.en;
+    btn.dataset.ok = item.ok ? "1" : "0";
+    btn.textContent = (type === "word") ? item.en : item.zh;
+    btn.addEventListener("click", () => onChoicePick(btn));
+    opts.appendChild(btn);
+  });
+
+  choiceLock = false;
+  updateChoiceHead();
+  if(type !== "word") playWord(c.current);   // 认词义：题目一出就朗读
+}
+
+function repeatChoiceWord(){
+  if(choiceType() === "word") return;   // 认单词不朗读
+  const c = ensureChoice();
+  if(c.current) playWord(c.current);
+}
+
+function onChoicePick(btn){
+  if(choiceLock || btn.classList.contains("matched") || btn.classList.contains("vanish")) return;
+  choiceLock = true;
+
+  const c = ensureChoice();
+  const word = state.words.find(w => w.en === c.current) || {en: c.current, zh: ""};
+  const ok = btn.dataset.ok === "1";
+
+  if(ok){
+    btn.classList.add("matched");
+    c.done++;
+    c.correct++;
+    c.streak++;
+    if(c.streak > (c.best || 0)) c.best = c.streak;
+    statStart(c, choiceStatKey());
+    statAnswer(choiceStatKey(), true, c);
+    statBest(choiceStatKey(), c.streak);
+    word.status = "known";
+    saveState();
+    updateChoiceHead();
+    showEffect(EFFECTS[Math.min(c.streak, 5) - 1]);
+    playSparkle(c.streak);
+    // 答对才前进，答错留在本题
+    setTimeout(() => { advanceChoice(); }, 420);
+  }else{
+    // 错选项消失，连对清零，留在本题继续选
+    const item = c.options.find(x => x.en === btn.dataset.en && !x.ok);
+    if(item) item.gone = true;
+    c.streak = 0;
+    c.wrong = (c.wrong || 0) + 1;
+    statStart(c, choiceStatKey());
+    statAnswer(choiceStatKey(), false, c);
+    word.status = "unknown";
+    addToWrongBank(word);
+    saveState();
+    updateChoiceHead();
+    playBuzz();
+    btn.classList.add("vanish");
+    setTimeout(() => {
+      btn.classList.remove("vanish", "wrong");
+      btn.classList.add("slot-hidden");
+      choiceLock = false;
+    }, 480);
+  }
+}
+
+function advanceChoice(){
+  const c = ensureChoice();
+  if(c.queue.length && c.queue[0] === c.current) c.queue.shift();
+  c.current = null;
+  c.options = [];
+  saveState();
+  startChoiceRound();
+}
+
+function showChoiceDone(){
+  const c = ensureChoice();
+  document.getElementById("choiceWord").style.display = "none";
+  document.getElementById("choiceOpts").style.display = "none";
+  const fin = document.getElementById("choiceFinish");
+  fin.style.display = "block";
+  finishCycle(c, true, choiceStatKey());
+  document.getElementById("choiceFinishTitle").textContent = `${c.total} 个单词全部认完啦 🎉`;
+  document.getElementById("choiceSummary").innerHTML =
+    `总用时 <b>${fmtMs(c.finishMs)}</b><br>` +
+    `答对 ${c.correct} 个 · 答错 ${c.wrong || 0} 次 · 最高连对 ${c.best || 0} 次<br>` +
+    `点「重置」重新打乱再来一轮。`;
+  updateChoiceHead();
+}
+
+
+/* ========== 导入 / 重置 ========== */
+function importWords(){
+  const raw = document.getElementById("importArea").value.trim();
+  if(!raw){ alert("请先粘贴单词内容"); return; }
+  const lines = raw.split(/\n+/);
+  let added = 0;
+  lines.forEach(line=>{
+    line = line.trim();
+    if(!line) return;
+    // 支持 空格 / 制表符 / 逗号 / 顿号 分隔
+    const parts = line.split(/[\s,\t、]+/).filter(Boolean);
+    if(parts.length < 2) return;
+    const en = parts[0];
+    const zh = parts.slice(1).join(" ");
+    if(!state.words.find(w=>w.en.toLowerCase()===en.toLowerCase())){
+      state.words.push({en, phonetic:"", zh, ex:"", status:"new"});
+      added++;
+    }
+  });
+  saveState();
+  renderList(); renderStats();
+  document.getElementById("importArea").value = "";
+  alert(`成功导入 ${added} 个新单词`);
+}
+
+function resetBuiltin(){
+  if(!confirm("确定恢复示例词表？当前自定义导入和学习进度会被清空。")) return;
+  state = defaultState();
+  saveState();
+  renderList(); renderStats();
+  matchRound = [];
+  buildCycle();
+  buildChoice();
+  renderPractice();
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ========== 初始化 ========== */
+/* 夜间模式：长夜月暗色调 */
+function applyNight(on){
+  document.body.classList.toggle("night", !!on);
+  const btn = document.getElementById("themeBtn");
+  if(btn) btn.textContent = on ? "☀️" : "🌙";
+}
+function toggleNight(){
+  const on = !document.body.classList.contains("night");
+  applyNight(on);
+  try{ localStorage.setItem(STORAGE_KEY + "-night", on ? "1" : "0"); }catch(e){}
+}
+applyNight(localStorage.getItem(STORAGE_KEY + "-night") === "1");
+
+applyNight(localStorage.getItem(STORAGE_KEY + "-night") === "1");
+
+/* 切换主题的花雨：入夜＝长夜月花自上而下，回到白天＝三月七花自下而上 */
+applyNight(localStorage.getItem(STORAGE_KEY + "-night") === "1");
+
+applyNight(localStorage.getItem(STORAGE_KEY + "-night") === "1");
+
+/* 切换主题的花雨：入夜＝长夜月花自上而下，回到白天＝三月七花自下而上 */
+/* 隐藏平台注入的「豆包 AI 生成」角标 */
+(function(){
+  function strip(){
+    try{
+      document.querySelectorAll("div,span,p,a").forEach(el => {
+        if(el.children.length === 0 && /豆包\s*AI\s*生成/.test((el.textContent || "").trim())){
+          let n = el;
+          for(let i = 0; i < 2 && n.parentElement && n.parentElement !== document.body; i++) n = n.parentElement;
+          n.style.setProperty("display", "none", "important");
+          n.style.setProperty("opacity", "0", "important");
+          n.style.setProperty("pointer-events", "none", "important");
+        }
+      });
+    }catch(e){}
+  }
+  strip();
+  try{
+    new MutationObserver(strip).observe(document.documentElement, {childList:true, subtree:true});
+    setInterval(strip, 1500);
+  }catch(e){}
+})();
+
+syncSoundBtns();
+renderList();
+renderStats();
+renderPractice();
+applyListSettings();
+</script>
+</body>
+</html>
